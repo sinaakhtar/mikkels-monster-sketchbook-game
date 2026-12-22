@@ -35,21 +35,14 @@ const INPUT = { mx: 0, my: 0, joy: null, keys: {}, btn: {} };
 const BTNS = {};   // screen-space buttons, computed on resize
 function layoutButtons() {
   const m = Math.min(SW, SH), s = clamp(m / 800, 0.75, 1.25), pad = 18 * s;
-  BTNS.atk   = { x: SW - 105 * s - pad, y: SH - 105 * s - pad, r: 66 * s, icon: '⚔️', label: 'ATTACK', key: 'J / click' };
-  BTNS.roll  = { x: SW - 250 * s - pad, y: SH - 70 * s - pad, r: 50 * s, icon: '💨', label: 'ROLL', key: 'Space / right-click' };
+  BTNS.atk   = { x: SW - 105 * s - pad, y: SH - 105 * s - pad, r: 66 * s, icon: '⚔️', label: 'ANGREP', key: 'J / klikk' };
+  BTNS.roll  = { x: SW - 250 * s - pad, y: SH - 70 * s - pad, r: 50 * s, icon: '💨', label: 'RULL', key: 'Space / høyre' };
   BTNS.heal  = { x: SW - 225 * s - pad, y: SH - 205 * s - pad, r: 40 * s, icon: '🧪', label: '', key: 'E' };
   BTNS.spirit= { x: SW - 95 * s - pad, y: SH - 250 * s - pad, r: 40 * s, icon: '👻', label: '', key: 'Q' };
   BTNS.pause = { x: SW - 42, y: 42, r: 28, icon: '⏸', label: '', key: 'Esc' };
-  BTNS.pixel = { x: SW / 2, y: (SW < 640 ? 96 : 74) * s, r: 24 * s, w: 178 * s, h: 38 * s, icon: '🕹️', label: '', key: 'V' };
 }
 function btnAt(x, y) {
   for (const k in BTNS) {
-    if (k === 'pixel') {
-      if (!(F && F.b && typeof isPixelSupported === 'function' && isPixelSupported(F.b.id))) continue;
-      const b = BTNS[k];
-      if (Math.abs(x - b.x) <= b.w * 0.55 && Math.abs(y - b.y) <= b.h * 0.65) return k;
-      continue;
-    }
     const b = BTNS[k];
     if (Math.hypot(x - b.x, y - b.y) < b.r * 1.15) return k;
   }
@@ -84,7 +77,6 @@ function press(b) {
   if (b === 'heal') P.buf.heal = 0.25;
   if (b === 'spirit') summonSpirit();
   if (b === 'pause') UI.pause();
-  if (b === 'pixel' && typeof togglePixelMode === 'function') togglePixelMode();
 }
 window.addEventListener('keydown', e => {
   audioInit(); INPUT.keys[e.code] = true;
@@ -97,7 +89,6 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyH' || e.code === 'KeyE') press('heal');
   if (e.code === 'KeyL' || e.code === 'KeyQ') press('spirit');
   if (e.code === 'Escape' || e.code === 'KeyP') press('pause');
-  if (e.code === 'KeyV' && F.b && typeof isPixelSupported === 'function' && isPixelSupported(F.b.id)) press('pixel');
 });
 window.addEventListener('keyup', e => { INPUT.keys[e.code] = false; });
 function readMove() {
@@ -676,7 +667,7 @@ MOVES.cage = function* (b, o) {
   yield* W(o.rec || 0.7);
 };
 function* ROAR(b) {
-  b.wind = 1.2; b.moveKind = 'roar'; banner(b.name + ' is ANGRY!', '#ff5a44', 'It got faster…'); sfx('roar'); bossVoice(b, 'rage');
+  b.wind = 1.2; b.moveKind = 'roar'; banner(b.name + ' er SINT!', '#ff5a44', 'Det ble raskere…'); sfx('roar'); bossVoice(b, 'rage');
   let t = 0, done = false;
   while (t < 1.4) { t += BDT; b.roar = t; b.windP = clamp(t / 0.5, 0, 1); if (t > 0.5 && !done) { done = true; triggerStrike(b, 'roar', 0.55, 0); addHaz({ type: 'ring', x: b.x, y: b.y, r: b.r, v: 800, rmax: 1500, th: 40, warn: 0, dmg: 0, push: 700, name: 'roar' }); shake(16); } yield; }
   b.roar = 0; b.wind = 0; b.windP = 0;
@@ -750,14 +741,14 @@ function damageBoss(b, d, poise, col, quiet) {
   if (!quiet) { b.flash = 0.1; b.hurtT = 0.18; if (F.time - (b.lastHurtV || 0) > 0.8) { b.lastHurtV = F.time; bossVoice(b, 'hurt'); } }
   if (poise) {
     b.poise += poise; b.poiseT = 2.5;
-    if (b.poise >= b.poiseMax && b.stagger <= 0 && b.hp > 0) staggerBoss(b, 2.6, 'STAGGERED!', 'Hit it now — extra damage!');
+    if (b.poise >= b.poiseMax && b.stagger <= 0 && b.hp > 0) staggerBoss(b, 2.6, 'SVIMMEL!', 'Slå nå — ekstra skade!');
   }
   if (b.hp <= 0) {
     b.hp = 0; b.dead = true; b.gen = null; b.contact = 0; b.air = 0; b.alpha = 1; b.dashing = null; b.beaming = 0; b.clones = null; b.guard = 0;
     F.hz.length = 0; F.minions.forEach(m => particles(m.x, m.y, 10, '#a33')); F.minions.length = 0;
     F.slowMo = 0.55;
     F.fx.push({ kind: 'ring', x: b.x, y: b.y, vx: 0, vy: 0, life: 0.65, t: 0, col: '#f2d27a', size: b.r * 0.6, rMax: b.r * 3.4 });
-    banner('MONSTER FELLED', '#f2d27a', b.name); sfx('win'); shake(20); F.over = true; F.result = 'win'; F.overT = 0;
+    banner('MONSTER BESEIRET', '#f2d27a', b.name); sfx('win'); shake(20); F.over = true; F.result = 'win'; F.overT = 0;
     bossVoice(b, 'death'); musicStop(); b.stagger = 0;
   }
 }
@@ -1410,13 +1401,13 @@ function drawHUD() {
   bar(g, 20, 20, hw, 16 * s, P.hp / P.maxHp, '#c8302c', undefined, P.ghostHp / P.maxHp);
   bar(g, 20, 22 + 20 * s, 200 * s, 9 * s, P.st / P.stMax, P.st < 20 ? '#8a9a3a' : '#4fbf5a');
   g.font = `bold ${16 * s}px system-ui`; g.fillStyle = '#fff'; g.textAlign = 'left';
-  g.fillText(HERO_NAME, 22, 24 + 42 * s);
+  g.fillText(heroName(), 22, 24 + 42 * s);
   // boss bar
   const bw = Math.min(SW * 0.5, 640), bx = SW / 2 - bw / 2, by = SH - 46 * s;
   b.ghostHp = b.ghostHp == null ? b.hp : b.ghostHp + (b.hp - b.ghostHp) * 0.04;
   g.textAlign = 'left'; g.font = `600 ${18 * s}px Georgia, serif`; g.fillStyle = '#eadbb4'; g.fillText(b.name, bx, by - 10);
   const chH = P.imbue ? P.imbue.e : SAVE.equip.charm;
-  if (b.def.weak && chH === b.def.weak) { g.textAlign = 'right'; g.fillText('weak to your ' + ELEM[b.def.weak] + '!', bx + bw, by - 10); }
+  if (b.def.weak && chH === b.def.weak) { g.textAlign = 'right'; g.fillText('svak mot din ' + ELEM[b.def.weak] + '!', bx + bw, by - 10); }
   if (P.imbue) { g.textAlign = 'left'; g.font = `bold ${16 * s}px system-ui`; g.fillStyle = '#fff'; g.fillText(ELEM[P.imbue.e] + ' ' + Math.ceil(P.imbue.t) + 's', 22 + 110 * s, 24 + 42 * s); }
   bar(g, bx, by, bw, 12 * s, b.hp / b.maxHp, '#9c1c1c', undefined, b.ghostHp / b.maxHp);
   bar(g, bx, by + 16 * s, bw, 5 * s, b.poise / b.poiseMax, b.stagger > 0 ? '#fff' : '#d9b23a');
@@ -1438,7 +1429,6 @@ function drawHUD() {
     if (INPUT.kb && B.key) { g.font = `bold ${13 * s}px system-ui`; g.fillStyle = '#ffe9a8'; g.globalAlpha = 0.9; g.fillText(B.key, B.x, B.y - B.r - 10 * s); }
     g.restore();
   }
-  if (typeof drawPixelTogglePill === 'function') drawPixelTogglePill(g, s);
   // joystick
   if (INPUT.joy) {
     const j = INPUT.joy, R = 70 * s;
@@ -1447,10 +1437,10 @@ function drawHUD() {
     g.fillStyle = 'rgba(255,240,220,0.85)'; g.beginPath(); g.arc(j.x, j.y, R * 0.42, 0, TAU); g.fill(); g.restore();
   } else if (INPUT.kb) {
     g.save(); g.globalAlpha = 0.55; g.font = `bold ${14 * s}px system-ui`; g.fillStyle = '#fff'; g.textAlign = 'left';
-    g.fillText('Move: WASD / arrows', 20, SH - 20); g.restore();
+    g.fillText('Beveg: WASD / piltaster', 20, SH - 20); g.restore();
   } else if (F.time < 6) {
     g.save(); g.globalAlpha = 0.25 + 0.15 * Math.sin(F.time * 4); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(150 * s, SH - 150 * s, 70 * s, 0, TAU); g.stroke();
-    g.font = `bold ${15 * s}px system-ui`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.globalAlpha = 0.7; g.fillText('drag here to move', 150 * s, SH - 150 * s); g.restore();
+    g.font = `bold ${15 * s}px system-ui`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.globalAlpha = 0.7; g.fillText('dra her for å gå', 150 * s, SH - 150 * s); g.restore();
   }
   // banner
   if (F.banner) {
@@ -1466,7 +1456,7 @@ function drawHUD() {
   if (F.over && F.result === 'lose' && F.overT > 0.6) {
     const a = Math.min(1, (F.overT - 0.6) / 0.8);
     g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, SH / 2 - 60 * s, SW, 120 * s);
-    g.font = `600 ${72 * s}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#b3201c'; g.shadowColor = '#f00'; g.shadowBlur = 25; g.fillText('YOU DIED', SW / 2, SH / 2); g.restore();
+    g.font = `600 ${72 * s}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#b3201c'; g.shadowColor = '#f00'; g.shadowBlur = 25; g.fillText('DU DØDE', SW / 2, SH / 2); g.restore();
   }
 }
 function drawClone(b, c) {

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Monster Book">
+<meta name="apple-mobile-web-app-title" content="Monsterboka">
 <link rel="apple-touch-icon" href="a/icon.png">
-<title>Mikkel's Monster Sketchbook</title>
+<title>Mikkels Monsterskissebok</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; height: 100%; background: #0b0809; color: #eadbb4; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; overscroll-behavior: none; }
@@ -43,6 +43,27 @@
   @keyframes float { 50% { transform: translateY(-10px) } }
   #title h1 { font-size: clamp(34px, 6vw, 64px); margin: 4px 0; }
   #title .sub { font-style: italic; color: #b8a888; margin-bottom: 28px; font-family: Georgia, serif; font-size: 18px; }
+
+  /* character select */
+  #charsel { display: none; text-align: center; }
+  #charsel.on { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #charsel h1 { font-size: clamp(30px, 5vw, 52px); margin: 0 0 4px; }
+  #charsel .sub { font-style: italic; color: #c8b896; font-family: Georgia, serif; font-size: 18px; margin-bottom: 22px; }
+  .hero-cards { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; width: 100%; max-width: 780px; }
+  .hcard { position: relative; flex: 1 1 280px; max-width: 340px; background: linear-gradient(180deg, #24191b, #140d0f); border: 2.5px solid #5c4632; border-radius: 22px; padding: 16px 18px 20px; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.65); }
+  .hcard:hover { transform: translateY(-4px); border-color: #c9a25a; }
+  .hcard.sel { border-color: #ffd86b; box-shadow: 0 0 32px rgba(242,210,122,0.42), 0 12px 34px rgba(0,0,0,0.75); transform: translateY(-4px); }
+  .hcard[data-hero="anna"].sel { border-color: #e69cff; box-shadow: 0 0 34px rgba(215,120,255,0.42), 0 12px 34px rgba(0,0,0,0.75); }
+  .hcard .hbadge { position: absolute; top: 12px; right: 12px; background: rgba(242,210,122,0.18); border: 1.5px solid #ffd86b; color: #ffe99c; border-radius: 10px; font-size: 12px; font-weight: 700; padding: 2px 8px; opacity: 0; transition: opacity .15s; }
+  .hcard[data-hero="anna"] .hbadge { background: rgba(220,120,255,0.2); border-color: #e69cff; color: #f6d4ff; }
+  .hcard.sel .hbadge { opacity: 1; }
+  .hcard .hstage { width: 200px; height: 210px; display: block; margin: 2px auto 6px; }
+  .hcard h2 { font-size: 30px; margin: 2px 0 2px; color: #f8e7b8; }
+  .hcard .htitle { font-family: Georgia, serif; font-style: italic; font-size: 15px; color: #c9b48a; margin-bottom: 6px; }
+  .hcard .hdesc { font-size: 14px; color: #a8987e; margin-bottom: 14px; min-height: 36px; line-height: 1.3; }
+  .hcard .btn { width: 100%; font-size: 18px; padding: 12px 18px; }
+  .hcard[data-hero="anna"] .btn { background: linear-gradient(#6a2658, #3d1236); border-color: #df9eff; }
+  #charsel .backrow { margin-top: 18px; }
 
   /* map */
   .topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -166,15 +187,39 @@
 
 <div id="gift" class="screen">
   <div class="box">🎁</div>
-  <p>To <b>Mikkel</b><br>Merry Christmas! 🎄<br><span id="giftFrom"></span><br><span style="font-size:16px;opacity:.7">tap to open</span></p>
+  <p>Til <b>Mikkel &amp; Anna</b><br>God jul! 🎄<br><span id="giftFrom"></span><br><span style="font-size:16px;opacity:.7">trykk for å åpne</span></p>
 </div>
 
 <div id="title" class="screen bgpaper">
   <div class="faces"><img src="a/m27.webp"><img src="a/h2.webp"><img src="a/n9.webp"><img src="a/m38.webp"><img src="a/n8.webp"><img src="a/m34.webp"></div>
-  <h1 class="gold">Mikkel's Monster Sketchbook</h1>
-  <div class="sub">Your drawings came alive across Oslo. Only you can stop them.</div>
-  <button id="btnPlay" class="btn">⚔️ PLAY</button>
-  <p style="opacity:.5;margin-top:30px;font-size:13px">Every monster in this game was drawn by Mikkel.</p>
+  <h1 class="gold">Mikkels Monsterskissebok</h1>
+  <div class="sub">Tegningene ble levende over hele Oslo. Bare dere kan stoppe dem.</div>
+  <button id="btnPlay" class="btn">⚔️ SPILL</button>
+  <p style="opacity:.5;margin-top:30px;font-size:13px">Hvert eneste monster i dette spillet er tegnet av Mikkel.</p>
+</div>
+
+<div id="charsel" class="screen bgpaper">
+  <h1 class="gold">Velg din helt</h1>
+  <div class="sub">Hvem skal inn i skisseboka i dag?</div>
+  <div class="hero-cards">
+    <div class="hcard" data-hero="mikkel">
+      <div class="hbadge">✓ VALGT</div>
+      <canvas class="hstage" id="prevMikkel"></canvas>
+      <h2>Mikkel</h2>
+      <div class="htitle">Skissebokridderen</div>
+      <div class="hdesc">Kongeblå og rød rustning med fjærhjelm.</div>
+      <button class="btn" data-pick="mikkel">⚔️ Spill som Mikkel</button>
+    </div>
+    <div class="hcard" data-hero="anna">
+      <div class="hbadge">✓ VALGT</div>
+      <canvas class="hstage" id="prevAnna"></canvas>
+      <h2>Anna</h2>
+      <div class="htitle">Stjernelysridderen</div>
+      <div class="hdesc">Perlesølv og lilla valkyrierustning med vingehjelm.</div>
+      <button class="btn" data-pick="anna">⚔️ Spill som Anna</button>
+    </div>
+  </div>
+  <div class="backrow"><button id="btnCharBack" class="btn alt">← Tilbake</button></div>
 </div>
 
 <div id="map" class="screen bgpaper">
@@ -182,7 +227,8 @@
     <button id="btnTitle" class="tab">🏠</button>
     <div id="tabs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
     <div class="sp"></div>
-    <button id="btnMapView" class="tab">🃏 Grid View</button>
+    <button id="btnHero" class="tab">🛡️ Mikkel</button>
+    <button id="btnMapView" class="tab">🃏 Rutenett</button>
     <div class="pill">🦴 <span id="bones">0</span></div>
   </div>
   <div class="region-hdr">
@@ -192,8 +238,8 @@
   <div id="osloMap"></div>
   <div id="cards" style="display:none"></div>
   <div class="bottombar">
-    <button id="btnForge" class="btn">🔨 Forge & Gear</button>
-    <button id="btnSettings" class="btn alt">⚙️ Settings</button>
+    <button id="btnForge" class="btn">🔨 Smie &amp; Utstyr</button>
+    <button id="btnSettings" class="btn alt">⚙️ Innstillinger</button>
   </div>
 </div>
 
@@ -205,10 +251,9 @@
       <div id="introTitle"></div>
       <div id="introInfo"></div>
       <div class="btns">
-        <button id="btnFight" class="btn">⚔️ FIGHT!</button>
-        <button id="btnPixelIntro" class="btn alt" style="display:none"></button>
-        <button id="btnGear" class="btn alt">🔨 Change gear</button>
-        <button id="btnBack" class="btn alt">← Back</button>
+        <button id="btnFight" class="btn">⚔️ KJEMP!</button>
+        <button id="btnGear" class="btn alt">🔨 Bytt utstyr</button>
+        <button id="btnBack" class="btn alt">← Tilbake</button>
       </div>
     </div>
   </div>
@@ -216,28 +261,27 @@
 
 <div id="tut" class="screen">
   <div class="wrap">
-    <h1 class="gold">How to fight</h1>
+    <h1 class="gold">Slik kjemper du</h1>
     <div class="grid">
-      <div><big>👆</big><b>Move</b><br>Put your thumb anywhere on the LEFT side and drag.</div>
-      <div><big>⚔️</big><b>Attack</b><br>Tap fast for a combo. Uses green stamina.</div>
-      <div><big>💨</big><b>Roll</b><br>While rolling you <u>can't get hurt</u>. Roll right when you see the ✦ sparkle!</div>
-      <div><big>🧪</big><b>Potion</b><br>Heals you, but it's slow. Drink when the monster is far away.</div>
-      <div><big>🟥</big><b>Red = danger</b><br>Red shapes show where an attack will land. Get out — or roll through!</div>
-      <div><big>⭐</big><b>Stagger</b><br>Fill the yellow bar to make the monster dizzy. Then hit it HARD!</div>
+      <div><big>👆</big><b>Beveg deg</b><br>Sett tommelen hvor som helst på VENSTRE side og dra.</div>
+      <div><big>⚔️</big><b>Angrep</b><br>Trykk raskt for en kombo. Bruker grønn utholdenhet.</div>
+      <div><big>💨</big><b>Rull</b><br>Mens du ruller kan du <u>ikke bli skadet</u>. Rull akkurat når du ser ✦-gnisten!</div>
+      <div><big>🧪</big><b>Drikk</b><br>Healer deg, men er treg. Drikk når monsteret er langt unna.</div>
+      <div><big>🟥</big><b>Rødt = fare</b><br>Røde felt viser hvor angrepet treffer. Kom deg unna — eller rull gjennom!</div>
+      <div><big>⭐</big><b>Svimmel</b><br>Fyll den gule måleren for å gjøre monsteret svimmel. Slå HARDT!</div>
     </div>
-    <p style="opacity:.7;font-size:15px;max-width:760px">On a computer: move with <b>WASD</b> or arrows · attack <b>J</b> or <b>left-click</b> · roll <b>Space</b>, <b>Shift</b> or <b>right-click</b> · potion <b>E</b> · spirit <b>Q</b> · pause <b>Esc</b>. In menus, <b>Enter</b> = fight / try again.</p>
-    <button class="btn">Got it! ⚔️</button>
+    <p style="opacity:.7;font-size:15px;max-width:760px">På datamaskin: gå med <b>WASD</b> eller piltaster · angrip <b>J</b> eller <b>venstreklikk</b> · rull <b>Space</b>, <b>Shift</b> eller <b>høyreklikk</b> · drikk <b>E</b> · ånd <b>Q</b> · pause <b>Esc</b>. I menyer: <b>Enter</b> = kjemp / prøv igjen.</p>
+    <button class="btn">Skjønner! ⚔️</button>
   </div>
 </div>
 
 <div id="pause" class="screen">
   <div class="wrap">
-    <h1 class="gold">Paused</h1>
+    <h1 class="gold">Pause</h1>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-      <button id="btnResume" class="btn">▶ Continue</button>
-      <button id="btnPixelPause" class="btn alt" style="display:none"></button>
-      <button id="btnRetry2" class="btn alt">↻ Restart fight</button>
-      <button id="btnQuit" class="btn alt">🗺️ Give up</button>
+      <button id="btnResume" class="btn">▶ Fortsett</button>
+      <button id="btnRetry2" class="btn alt">↻ Start på nytt</button>
+      <button id="btnQuit" class="btn alt">🗺️ Gi opp</button>
     </div>
   </div>
 </div>
@@ -246,18 +290,18 @@
   <div class="wrap">
     <div id="resultBody"></div>
     <div class="btns">
-      <button id="btnAgain" class="btn">Try again</button>
-      <button id="btnForge2" class="btn alt">🔨 Forge</button>
-      <button id="btnMap" class="btn alt">🗺️ Map</button>
+      <button id="btnAgain" class="btn">Prøv igjen</button>
+      <button id="btnForge2" class="btn alt">🔨 Smie</button>
+      <button id="btnMap" class="btn alt">🗺️ Kart</button>
     </div>
   </div>
 </div>
 
 <div id="forge" class="screen bgpaper">
   <div class="inner">
-    <div class="topbar"><button id="btnFBack" class="tab">← Back</button><h2 class="gold" style="margin:0 8px">🔨 The Forge</h2><div class="sp"></div><div class="pill">🦴 <span id="fbones">0</span></div></div>
+    <div class="topbar"><button id="btnFBack" class="tab">← Tilbake</button><h2 class="gold" style="margin:0 8px">🔨 Smia</h2><div class="sp"></div><div class="pill">🦴 <span id="fbones">0</span></div></div>
     <div id="ftabs">
-      <button data-t="weapons">🗡️ Weapons</button><button data-t="charms">🔥 Charms</button><button data-t="armor">❤️ Armor & Potions</button><button data-t="spirits">👻 Spirits</button><button data-t="trophies">🏆 Trophies</button>
+      <button data-t="weapons">🗡️ Våpen</button><button data-t="charms">🔥 Amuletter</button><button data-t="armor">❤️ Rustning &amp; Drikker</button><button data-t="spirits">👻 Ånder</button><button data-t="trophies">🏆 Trofeer</button>
     </div>
     <div id="flist"></div>
   </div>
@@ -265,19 +309,19 @@
 
 <div id="settings" class="screen bgpaper">
   <div class="inner">
-    <div class="topbar"><button id="btnSBack" class="tab">← Back</button><h2 class="gold" style="margin:0 8px">⚙️ Settings</h2></div>
-    <h3>Difficulty</h3>
+    <div class="topbar"><button id="btnSBack" class="tab">← Tilbake</button><h2 class="gold" style="margin:0 8px">⚙️ Innstillinger</h2></div>
+    <h3>Vanskelighetsgrad</h3>
     <div id="diffs"></div>
-    <button id="btnSound" class="btn alt">Sound</button> <button id="btnMusic" class="btn alt">Music</button>
-    <h3 style="margin-top:30px;opacity:.6">Grown-ups only</h3>
-    <button id="btnTest" class="btn alt">🧪 Test mode (unlock all)</button>
-    <button id="btnReset" class="btn alt" style="margin-top:8px">🗑️ Erase save</button>
+    <button id="btnSound" class="btn alt">Lyd</button> <button id="btnMusic" class="btn alt">Musikk</button> <button id="btnSwitchHero" class="btn alt">🛡️ Bytt helt</button>
+    <h3 style="margin-top:30px;opacity:.6">Kun for voksne</h3>
+    <button id="btnTest" class="btn alt">🧪 Testmodus (lås opp alt)</button>
+    <button id="btnReset" class="btn alt" style="margin-top:8px">🗑️ Slett lagring</button>
   </div>
 </div>
 
 <div id="none" class="screen" style="pointer-events:none"></div>
 <div id="toast"></div>
-<div id="rotate"><div style="font-size:80px">📱↻</div>Turn your iPad sideways!</div>
+<div id="rotate"><div style="font-size:80px">📱↻</div>Snu iPaden på langs!</div>
 
 <script src="assets_1.js"></script>
 <script src="assets_2.js"></script>

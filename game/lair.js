@@ -54,11 +54,11 @@ const LAIR_EXTRA = {
   m39: [ { k: 'drop', x: 400, y: 330, lx: 50, ly: 330 }, { k: 'drop', x: 800, y: 330, lx: 1150, ly: 330 }, { k: 'pillar', x: 600, y: 520 }, { k: 'heal', x: 600, y: 110 } ],
 };
 const LAIR_NAMES = {
-  pillar: { dungeon: 'Stone pillars', toybox: 'Toy block towers', swamp: 'Dead trees', forest: 'Big trees', depths: 'Coral', nightmare: 'Bookshelves' },
-  barrel: { fire: 'Powder kegs', confetti: 'Surprise boxes', gas: 'Gas bulbs', bees: 'Beehives', mine: 'Sea mines', ink: 'Ink pots' },
-  drop: { dungeon: 'Chandelier', toybox: 'Toy mobile', forest: 'Hanging log', depths: 'Anchor', nightmare: 'Chandeliers' },
-  shrine: { fire: 'Fire brazier', ice: 'Snow globe', spark: 'Lightning lamp' },
-  heal: 'Heart flower', mud: 'Sticky mud',
+  pillar: { dungeon: 'Steinsøyler', toybox: 'Klossetårn', swamp: 'Døde trær', forest: 'Store trær', depths: 'Koraller', nightmare: 'Bokhyller' },
+  barrel: { fire: 'Krutttønner', confetti: 'Overraskelsesbokser', gas: 'Gassbobler', bees: 'Bikuber', mine: 'Sjøminer', ink: 'Blekkpotter' },
+  drop: { dungeon: 'Lysekrone', toybox: 'Uro', forest: 'Hengende stokk', depths: 'Anker', nightmare: 'Lysekroner' },
+  shrine: { fire: 'Flammefat', ice: 'Snøkule', spark: 'Lynlampe' },
+  heal: 'Hjerteblomst', mud: 'Klebrig gjørme',
 };
 const LAIR_ICON = { pillar: '🪨', barrel: '💥', drop: '⬇️', shrine: '✨', heal: '💚', mud: '🟫' };
 function lairInfo(region, bossId) {
@@ -67,12 +67,12 @@ function lairInfo(region, bossId) {
     const key = o.k + (o.v || o.e || ''); if (seen.has(key)) continue; seen.add(key);
     let name, desc;
     switch (o.k) {
-      case 'pillar': name = LAIR_NAMES.pillar[L.style]; desc = 'Block shots and beams. Make a charging monster CRASH into one — it gets dizzy!'; break;
-      case 'barrel': name = LAIR_NAMES.barrel[o.v]; desc = { fire: 'Hit one, then RUN — it explodes and sets the monster on fire.', confetti: 'Hit one, then run — the blast makes monsters dizzy fast.', gas: 'Hit one to release poison gas. Keep the monster in it!', bees: 'Hit one and angry bees chase the monster!', mine: 'Hit one, then run — BIG explosion.', ink: 'Hit one — the ink splash slows the monster down.' }[o.v]; break;
-      case 'drop': name = LAIR_NAMES.drop[L.style]; desc = 'Hit the lever to drop it! Wait until the monster stands in the shadow.'; break;
-      case 'shrine': name = LAIR_NAMES.shrine[o.e]; desc = `Hit it to give your weapon ${ELEM[o.e]} power for 12 seconds.`; break;
-      case 'heal': name = LAIR_NAMES.heal; desc = 'Walk over it to heal. It grows back after a while.'; break;
-      case 'mud': name = LAIR_NAMES.mud; desc = 'Slows down everyone — trap the monster in it!'; break;
+      case 'pillar': name = LAIR_NAMES.pillar[L.style]; desc = 'Blokkerer skudd og stråler. Få et stormende monster til å KRÆSJE i den — da blir det svimmel!'; break;
+      case 'barrel': name = LAIR_NAMES.barrel[o.v]; desc = { fire: 'Slå på den, og LØP — den eksploderer og setter fyr på monsteret.', confetti: 'Slå på den og løp — smellet gjør monsteret raskt svimmel.', gas: 'Slå på den for å slippe ut giftgass. Hold monsteret inni den!', bees: 'Slå på den så sinte bier jager monsteret!', mine: 'Slå på den og løp — STOR eksplosjon.', ink: 'Slå på den — blekkspruten gjør monsteret tregere.' }[o.v]; break;
+      case 'drop': name = LAIR_NAMES.drop[L.style]; desc = 'Slå på spaken for å slippe den! Vent til monsteret står i skyggen.'; break;
+      case 'shrine': name = LAIR_NAMES.shrine[o.e]; desc = `Slå på den for å gi våpenet ditt ${ELEM[o.e]}-kraft i 12 sekunder.`; break;
+      case 'heal': name = LAIR_NAMES.heal; desc = 'Gå over den for å heale. Den vokser ut igjen etter en stund.'; break;
+      case 'mud': name = LAIR_NAMES.mud; desc = 'Gjør alle tregere — lokk monsteret uti den!'; break;
     }
     out.push({ icon: o.k === 'barrel' ? '💥' : LAIR_ICON[o.k], name, desc });
   }
@@ -227,7 +227,7 @@ function crash(b, o) {
   const a = Math.atan2(b.y - o.y, b.x - o.x); b.x = o.x + Math.cos(a) * (o.r + b.r * 0.8); b.y = o.y + Math.sin(a) * (o.r + b.r * 0.8); clampE(b);
   b.contact = 0; b.spin = 0;
   damageBoss(b, Math.round(b.maxHp * 0.03 + 8), 0, '#ffd84a');
-  if (!b.dead) staggerBoss(b, 1.8, 'CRASH!', 'It ran into the ' + (LAIR_NAMES.pillar[F.lair.style] || 'pillar').toLowerCase().replace(/s$/, '') + '!');
+  if (!b.dead) staggerBoss(b, 1.8, 'KRÆSJ!', 'Det løp rett i hindringen!');
   bossVoice(b, 'hurt');
 }
 function armBarrel(o, fuse = 1.1) { if (o.k !== 'barrel' || o.state !== 'idle') return; o.state = 'armed'; o.tm = 0; o.fuse = fuse; sfx('fuse'); }
@@ -238,15 +238,15 @@ function pullBarrels(b, dt, pull) {
     const d = dist(o, b); if (d > 460) continue;
     const a = Math.atan2(b.y - o.y, b.x - o.x), s = pull * 1.25 * dt;
     o.x += Math.cos(a) * s; o.y += Math.sin(a) * s;
-    if (d < b.r * 0.9) { explode(o, 1.5); banner('GULP… BOOM!', '#ffb04a', b.name + ' swallowed it!'); }
+    if (d < b.r * 0.9) { explode(o, 1.5); banner('SLURP… BOOM!', '#ffb04a', b.name + ' svelget den!'); }
   }
 }
 function lairHit(o) {
   // player struck an object
-  if (o.k === 'barrel') { armBarrel(o, 1.1); floatText(o.x, o.y - 50, 'RUN!', '#ffb04a', 22); }
-  else if (o.k === 'drop') { if (o.state === 'hang') { o.state = 'falling'; o.tm = 0; sfx('creak'); floatText(o.lx, o.ly - 40, 'Look out!', '#ffd84a', 20); } }
+  if (o.k === 'barrel') { armBarrel(o, 1.1); floatText(o.x, o.y - 50, 'LØP!', '#ffb04a', 22); }
+  else if (o.k === 'drop') { if (o.state === 'hang') { o.state = 'falling'; o.tm = 0; sfx('creak'); floatText(o.lx, o.ly - 40, 'Pass på!', '#ffd84a', 20); } }
   else if (o.k === 'shrine') {
-    if (o.state === 'idle') { o.state = 'cool'; o.cd = 35; F.p.imbue = { e: o.e, t: 12 }; sfx('imbue', { e: o.e }); particles(o.x, o.y - 30, 30, { fire: '#ff8a2a', ice: '#9fe3ff', spark: '#ffe84a' }[o.e], 260, 0.8, 5); floatText(F.p.x, F.p.y - 60, ELEM[o.e] + ' weapon!', '#fff', 24); }
+    if (o.state === 'idle') { o.state = 'cool'; o.cd = 35; F.p.imbue = { e: o.e, t: 12 }; sfx('imbue', { e: o.e }); particles(o.x, o.y - 30, 30, { fire: '#ff8a2a', ice: '#9fe3ff', spark: '#ffe84a' }[o.e], 260, 0.8, 5); floatText(F.p.x, F.p.y - 60, ELEM[o.e] + '-våpen!', '#fff', 24); }
   }
 }
 function explode(o, mult = 1) {

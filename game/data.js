@@ -1,16 +1,23 @@
 // ===== Mikkel's Monster Sketchbook — game data =====
 // Change GIFT_FROM / HERO_NAME to personalise.
 const HERO_NAME = 'Mikkel';
-const GIFT_FROM = 'your uncle';
+const HEROES = {
+  mikkel: { id: 'mikkel', name: 'Mikkel', initial: 'M', title: 'Skissebokridderen', desc: 'Kongeblå og rød rustning med fjærhjelm.' },
+  anna:   { id: 'anna',   name: 'Anna',   initial: 'A', title: 'Stjernelysridderen', desc: 'Perlesølv og lilla valkyrierustning med vingehjelm.' },
+};
+function heroId() { return (typeof SAVE !== 'undefined' && SAVE && SAVE.hero === 'anna') ? 'anna' : 'mikkel'; }
+function heroDef(id) { return HEROES[id || heroId()] || HEROES.mikkel; }
+function heroName() { return heroDef().name; }
+const GIFT_FROM = 'onkel';
 const MINORS_TO_UNLOCK_BOSS = 4;
 
 const REGIONS = [
-  { name: 'Sentrum & Akershus — The Dark Dungeon', short: '🏰 Akershus', map: 'a/oslo_0.jpg', sub: 'Pipervika, Rådhuset, Karl Johans gate & Akershus Festning' },
-  { name: 'Vigelandsparken & Frogner — Haunted Toybox', short: '🗿 Frogner', map: 'a/oslo_1.jpg', sub: 'Frognerparken, Sinnataggen, Monolitten & Majorstuen' },
-  { name: 'Akerselva & Grünerløkka — Rotten Swamp', short: '🧪 Grünerløkka', map: 'a/oslo_2.jpg', sub: 'Winding Akerselva, Olaf Ryes plass & Botanisk Hage' },
-  { name: 'Holmenkollen & Nordmarka — Moonlit Forest', short: '🌲 Holmenkollen', map: 'a/oslo_3.jpg', sub: 'Holmenkollbakken, Tryvannstårnet, Sognsvann & Nordmarka' },
-  { name: 'Oslofjorden & Bjørvika — Tentacle Depths', short: '🐙 Oslofjorden', map: 'a/oslo_4.jpg', sub: 'Operahuset, Aker Brygge, Hovedøya & The Fjord Maelstrom' },
-  { name: 'Slottet & Ekeberg — The Nightmare Halls', short: '👁️ Ekeberg', map: 'a/oslo_5.jpg', sub: 'Det kongelige slott, Nationaltheatret & Ekeberg Scream Vortex' },
+  { name: 'Sentrum & Akershus — Det mørke fangehullet', short: '🏰 Akershus', map: 'a/oslo_0.jpg', sub: 'Pipervika, Rådhuset, Karl Johans gate & Akershus Festning' },
+  { name: 'Vigelandsparken & Frogner — Den hjemsøkte lekekassen', short: '🗿 Frogner', map: 'a/oslo_1.jpg', sub: 'Frognerparken, Sinnataggen, Monolitten & Majorstuen' },
+  { name: 'Akerselva & Grünerløkka — Den råtne sumpen', short: '🧪 Grünerløkka', map: 'a/oslo_2.jpg', sub: 'Akerselva, Olaf Ryes plass & Botanisk hage' },
+  { name: 'Holmenkollen & Nordmarka — Måneskinnsskogen', short: '🌲 Holmenkollen', map: 'a/oslo_3.jpg', sub: 'Holmenkollbakken, Tryvannstårnet, Sognsvann & Nordmarka' },
+  { name: 'Oslofjorden & Bjørvika — Tentakkeldypet', short: '🐙 Oslofjorden', map: 'a/oslo_4.jpg', sub: 'Operahuset, Aker Brygge, Hovedøya & Fjordmalstrømmen' },
+  { name: 'Slottet & Ekeberg — Marerittsalene', short: '👁️ Ekeberg', map: 'a/oslo_5.jpg', sub: 'Det kongelige slott, Nationaltheatret & Ekebergs skrikvirvel' },
 ];
 
 // [x%, y%, Oslo landmark name] on each region's 16:9 illustrated Oslo map
@@ -313,66 +320,66 @@ const MAX_WLVL = 15, WLVL_MULT = 0.15;
 
 // Weapons — windup/active/recover in seconds
 const WEAPONS = {
-  twig:   { name: 'Twig Sword',  icon: '🗡️', dmg: 20, reach: 100, arc: 110, wind: 0.12, act: 0.10, rec: 0.24, st: 14, combo: 3, poise: 12, desc: 'Fast and fair. Third hit is stronger.' },
-  spear:  { name: 'Cleaver Spear', icon: '🔱', dmg: 19, reach: 160, arc: 36, wind: 0.14, act: 0.10, rec: 0.22, st: 13, combo: 3, poise: 9, lunge: 70, desc: 'Super long reach. Poke from far away!', needs: 'cleaver', cost: 120 },
-  hammer: { name: 'Tooth Hammer', icon: '🔨', dmg: 52, reach: 115, arc: 160, wind: 0.42, act: 0.12, rec: 0.48, st: 30, combo: 2, poise: 45, desc: 'Slow but SMASHES. Staggers monsters quickly.', needs: 'tooth', cost: 200 },
-  hooks:  { name: 'Jester Hooks', icon: '🪝', dmg: 12, reach: 90, arc: 130, wind: 0.06, act: 0.08, rec: 0.12, st: 8, combo: 5, poise: 6, desc: 'Super fast double blades. Hit hit hit hit hit!', needs: 'bell', cost: 300 },
-  dragon: { name: 'Dragon Greatsword', icon: '⚔️', dmg: 40, reach: 140, arc: 150, wind: 0.28, act: 0.12, rec: 0.36, st: 22, combo: 3, poise: 28, desc: 'Big, wide swings that hit hard.', needs: 'dragon', cost: 800 },
-  whip:   { name: 'Ink Whip', icon: '〰️', dmg: 24, reach: 200, arc: 70, wind: 0.18, act: 0.12, rec: 0.28, st: 15, combo: 3, poise: 14, desc: 'Hit monsters from REALLY far away.', needs: 'ink', cost: 1000 },
+  twig:   { name: 'Kvistsverd',  icon: '🗡️', dmg: 20, reach: 100, arc: 110, wind: 0.12, act: 0.10, rec: 0.24, st: 14, combo: 3, poise: 12, desc: 'Raskt og balansert. Tredje slag er sterkest.' },
+  spear:  { name: 'Kjøttøksspyd', icon: '🔱', dmg: 19, reach: 160, arc: 36, wind: 0.14, act: 0.10, rec: 0.22, st: 13, combo: 3, poise: 9, lunge: 70, desc: 'Superlang rekkevidde. Stikk langt unna!', needs: 'cleaver', cost: 120 },
+  hammer: { name: 'Tannhammer', icon: '🔨', dmg: 52, reach: 115, arc: 160, wind: 0.42, act: 0.12, rec: 0.48, st: 30, combo: 2, poise: 45, desc: 'Treg men KNUSER. Gjør monstre raskt svimle.', needs: 'tooth', cost: 200 },
+  hooks:  { name: 'Narrekroker', icon: '🪝', dmg: 12, reach: 90, arc: 130, wind: 0.06, act: 0.08, rec: 0.12, st: 8, combo: 5, poise: 6, desc: 'Superraske dobbeltblader. Slå slå slå slå slå!', needs: 'bell', cost: 300 },
+  dragon: { name: 'Dragesverd', icon: '⚔️', dmg: 40, reach: 140, arc: 150, wind: 0.28, act: 0.12, rec: 0.36, st: 22, combo: 3, poise: 28, desc: 'Store, brede svinger som treffer hardt.', needs: 'dragon', cost: 800 },
+  whip:   { name: 'Blekkpisk', icon: '〰️', dmg: 24, reach: 200, arc: 70, wind: 0.18, act: 0.12, rec: 0.28, st: 15, combo: 3, poise: 14, desc: 'Treff monstre fra KJEMPELANG avstand.', needs: 'ink', cost: 1000 },
 };
 
 const CHARMS = {
-  fire:  { name: 'Fire Charm',  icon: '🔥', needs: 'horn',   cost: 80,  desc: 'Hits set monsters on fire.' },
-  spark: { name: 'Spark Charm', icon: '⚡', needs: 'heart',  cost: 80,  desc: 'Hits stagger monsters much faster.' },
-  ice:   { name: 'Ice Charm',   icon: '❄️', needs: 'button', cost: 150, desc: 'Hits freeze monsters and slow them down.' },
+  fire:  { name: 'Ildamulett',  icon: '🔥', needs: 'horn',   cost: 80,  desc: 'Slag setter fyr på monstre.' },
+  spark: { name: 'Lynamulett',  icon: '⚡', needs: 'heart',  cost: 80,  desc: 'Slag gjør monstre mye raskere svimle.' },
+  ice:   { name: 'Isamulett',   icon: '❄️', needs: 'button', cost: 150, desc: 'Slag fryser monstre og gjør dem tregere.' },
 };
 
 const ARMORS = {
-  crown: { name: 'Crown Armor', icon: '👑', needs: 'crown', cost: 200, hp: 25, desc: '+25 max health' },
-  shell: { name: 'Shell Armor', icon: '🐢', needs: 'shell', cost: 350, hp: 30, desc: '+30 max health' },
-  hide:  { name: 'Swamp King Armor', icon: '🟩', needs: 'hide', cost: 600, hp: 35, desc: '+35 max health' },
+  crown: { name: 'Kronerustning',     icon: '👑', needs: 'crown', cost: 200, hp: 25, desc: '+25 maks helse' },
+  shell: { name: 'Skallrustning',     icon: '🐢', needs: 'shell', cost: 350, hp: 30, desc: '+30 maks helse' },
+  hide:  { name: 'Sumpkongerustning', icon: '🟩', needs: 'hide',  cost: 600, hp: 35, desc: '+35 maks helse' },
 };
 
 // Items that each give +1 potion when brought to the forge
 const FLASK_ITEMS = ['eye', 'yarn', 'quill', 'fang', 'silk'];
 
 const TIPS = {
-  swipe: 'Swipes come in combos. Count the hits, roll, then attack after the LAST one!',
-  charge: 'When it lines up a charge, roll SIDEWAYS right as it sparkles!',
-  slam: 'Watch the shadow! Roll out of the circle just before it lands.',
-  spray: 'Shots fly in straight lines. Walk sideways or roll through them.',
-  ring: 'You can roll THROUGH shockwaves — you can\'t get hurt while rolling!',
-  rain: 'Keep moving when red circles appear under you!',
-  minion: 'The little ones die in one hit. Clean them up fast.',
-  teleport: 'It vanishes and comes back BEHIND you. Roll as soon as it shows up!',
-  burrow: 'When the ground shakes under you, run! It pops up where you stand.',
-  beam: 'Roll through the beam as it sweeps toward you.',
-  pool: 'Don\'t stand in the slime!',
-  grab: 'The grab is super quick. Roll the moment you see the sparkle ✦',
-  inhale: 'Run AWAY while it sucks you in, then roll before the chomp!',
-  spin: 'It bounces around the walls. Stay in the middle and roll when it comes close.',
-  donut: 'Run IN close! Inside the green dashed circle next to the monster is safe.',
-  cross: 'Stand BETWEEN the glowing lines, then step sideways when they switch!',
-  wavewall: 'Find the GAP in the wall of shots — or roll right through it!',
-  boomerang: 'Watch out — spinning blades fly BACK to the monster! Dodge the return trip too.',
-  spiral: 'Walk in a circle with the spinning shots, or roll across a stream!',
-  homing: 'Tracking orbs turn slowly — curve wide or roll right through them!',
-  cluster: 'Stay back from the landing circle — the bomb bursts into extra shots!',
-  fissure: 'Spikes race in a line — dodge SIDEWAYS, never straight backward!',
-  lash: 'Roll sideways when the thin line glows so it can\'t yank you in!',
-  clones: 'When copies surround you, watch their red lines and roll to a safe spot!',
-  guard: 'Wait when its spiky shield glows! Attack right AFTER it drops its guard.',
-  pendulum: 'Big sweep-sweep-SMASH! Watch out behind it too — it can whip around!',
-  cage: 'Stay calm inside the ring of posts — or smash one to break out!',
-  contact: 'Don\'t stand right on top of the monster!',
-  drink: 'Drinking is slow! Only heal when the monster is far away or tired.',
-  default: 'Every monster has a pattern. Watch first, then strike when it\'s tired!',
-  barrel: 'After you hit a barrel, RUN! It explodes after a second.',
-  crush: 'Don\'t stand in the shadow when the hanging thing falls!',
+  swipe: 'Kloreangrep kommer i serier. Tell slagene, rull, og angrip etter det SISTE!',
+  charge: 'Når den lader opp et stormangrep, rull TIL SIDEN akkurat når den glitrer!',
+  slam: 'Se på skyggen! Rull ut av sirkelen rett før den lander.',
+  spray: 'Skuddene flyr i rette linjer. Gå sidelengs eller rull rett gjennom dem.',
+  ring: 'Du kan rulle GJENNOM sjokkbølger — du kan ikke bli skadet mens du ruller!',
+  rain: 'Hold deg i bevegelse når røde sirkler dukker opp under deg!',
+  minion: 'De små dør på ett slag. Rydd dem unna raskt.',
+  teleport: 'Den forsvinner og dukker opp BAK deg. Rull med en gang den kommer tilbake!',
+  burrow: 'Når bakken rister under deg, løp! Den spretter opp der du står.',
+  beam: 'Rull gjennom strålen når den feier mot deg.',
+  pool: 'Ikke stå i slimet!',
+  grab: 'Gripeangrepet er superraskt. Rull i det øyeblikket du ser gnisten ✦',
+  inhale: 'Løp VEKK mens den suger deg inn, og rull før den biter!',
+  spin: 'Den spretter mellom veggene. Hold deg i midten og rull når den kommer nær.',
+  donut: 'Løp INN tett på! Inni den grønne stiplede sirkelen ved monsteret er du trygg.',
+  cross: 'Stå MELLOM de lysende linjene, og ta et steg til siden når de bytter!',
+  wavewall: 'Finn ÅPNINGEN i muren av skudd — eller rull rett gjennom den!',
+  boomerang: 'Pass på — snurrende blader flyr TILBAKE til monsteret! Unngå returen også.',
+  spiral: 'Gå i sirkel med de snurrende skuddene, eller rull over en strøm!',
+  homing: 'Målsøkende kuler svinger sakte — løp i bue eller rull rett gjennom dem!',
+  cluster: 'Hold deg unna landingssirkelen — bomben sprenger i ekstra skudd!',
+  fissure: 'Pigger raser i en linje — rull TIL SIDEN, aldri rett bakover!',
+  lash: 'Rull til siden når den tynne linjen lyser så den ikke drar deg inn!',
+  clones: 'Når kopiene omringer deg, følg med på de røde linjene og rull til et trygt sted!',
+  guard: 'Vent når piggskjoldet lyser! Angrip rett ETTER at den senker forsvaret.',
+  pendulum: 'Stort sveip-sveip-SMASH! Pass på bak den også — den kan piske rundt!',
+  cage: 'Hold roen inne i ringen av stolper — eller knus en for å bryte ut!',
+  contact: 'Ikke stå rett oppå monsteret!',
+  drink: 'Å drikke tar litt tid! Drikk bare når monsteret er langt unna eller sliten.',
+  default: 'Hvert monster har et mønster. Se først, og slå til når det er slitent!',
+  barrel: 'Etter at du slår på en tønne, LØP! Den eksploderer etter et sekund.',
+  crush: 'Ikke stå i skyggen når det hengende faller ned!',
 };
 
 const DIFFS = {
-  story:  { name: 'Story',  desc: 'Easier. Monsters hit softer and are slower to attack.', dmg: 0.6, tele: 1.25, hp: 0.75, idle: 1.3 },
-  brave:  { name: 'Brave',  desc: 'The way the game was meant to be played.', dmg: 1.0, tele: 1.0, hp: 1.0, idle: 1.0 },
-  legend: { name: 'Legend', desc: 'For real heroes. Monsters are faster and stronger.', dmg: 1.35, tele: 0.85, hp: 1.25, idle: 0.75 },
+  story:  { name: 'Historie', desc: 'Lettere. Monstre slår svakere og angriper saktere.', dmg: 0.6, tele: 1.25, hp: 0.75, idle: 1.3 },
+  brave:  { name: 'Modig',    desc: 'Slik spillet er ment å spilles.', dmg: 1.0, tele: 1.0, hp: 1.0, idle: 1.0 },
+  legend: { name: 'Legende',  desc: 'For ekte helter. Monstre er raskere og sterkere.', dmg: 1.35, tele: 0.85, hp: 1.25, idle: 0.75 },
 };

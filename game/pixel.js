@@ -75,6 +75,7 @@ const PX_GLYPHS = {
   '/': [1,2,2,4,8,8,16], '.': [0,0,0,0,0,4,4], '%': [25,26,2,4,8,19,19],
   '(': [2,4,8,8,8,4,2], ')': [8,4,2,2,2,4,8], '[': [14,8,8,8,8,8,14], ']': [14,2,2,2,2,2,14],
   'x': [0,0,17,10,4,10,17], ' ': [0,0,0,0,0,0,0],
+  'Æ': [15,20,20,31,20,20,23], 'Ø': [15,19,21,21,21,25,30], 'Å': [4,0,14,17,31,17,17],
 };
 
 function drawPxText(g, str, x, y, scale, topCol, botCol, align = 'left', outline = '#09070d') {
@@ -117,7 +118,7 @@ function drawPxText(g, str, x, y, scale, topCol, botCol, align = 'left', outline
 const _pxHeroC = document.createElement('canvas'); _pxHeroC.width = 96; _pxHeroC.height = 96;
 const _pxBossC = document.createElement('canvas'); _pxBossC.width = 216; _pxBossC.height = 216;
 const _pxPortHero = document.createElement('canvas'); _pxPortHero.width = 32; _pxPortHero.height = 32;
-let _pxPortReady = false;
+let _pxPortHeroId = null;
 
 function crispOutlineBuffer(ctx2d, w, h, flashMode) {
   const id = ctx2d.getImageData(0, 0, w, h), d = id.data;
@@ -604,7 +605,7 @@ function drawPixelWeapon(g, key, lvl, L, time, extend = 0) {
 }
 
 function drawPlayerPixel(P) {
-  const g = ctx, C = heroArmorLook(), w = P.w, key = SAVE.equip.weapon, lvl = P.lvl, T = WTIERS[weaponTier(lvl)];
+  const g = ctx, id = heroId(), isAnna = id === 'anna', C = heroArmorLook(id), w = P.w, key = SAVE.equip.weapon, lvl = P.lvl, T = WTIERS[weaponTier(lvl)];
   const mag = Math.hypot(INPUT.mx, INPUT.my), moving = (P.state === 'free' || P.state === 'drink') && mag > 0.15;
   const c = Math.cos(P.face); if (c < -0.25) P.flipT = -1; else if (c > 0.25) P.flipT = 1; else if (!P.flipT) P.flipT = 1;
   P.flipS = P.flipT; // crisp instant arcade facing flip!
@@ -633,9 +634,10 @@ function drawPlayerPixel(P) {
     hg.rotate(dir * k * TAU);
     hg.fillStyle = C.cape; hg.beginPath(); hg.arc(0, 0, 8.5, 0, TAU); hg.fill();
     hg.fillStyle = '#ffd24a'; hg.fillRect(-8, -2, 16, 2);
-    hg.fillStyle = '#9aa8bc'; hg.beginPath(); hg.arc(0, 0, 6, 0, TAU); hg.fill();
-    hg.fillStyle = '#dce6f2'; hg.fillRect(-4, -5, 5, 3);
-    hg.fillStyle = '#182030'; hg.fillRect(0, -3, 5, 2);
+    if (isAnna) { hg.fillStyle = '#f0bc4a'; hg.fillRect(-7, 2, 11, 2); }
+    hg.fillStyle = isAnna ? '#bcc4da' : '#9aa8bc'; hg.beginPath(); hg.arc(0, 0, 6, 0, TAU); hg.fill();
+    hg.fillStyle = '#edf2fc'; hg.fillRect(-4, -5, 5, 3);
+    hg.fillStyle = isAnna ? '#302446' : '#182030'; hg.fillRect(0, -3, 5, 2);
     hg.restore();
     crispOutlineBuffer(hg, 96, 96, null);
     g.save();
@@ -662,8 +664,8 @@ function drawPlayerPixel(P) {
   const legSw = run ? Math.sin(qph) * 0.72 : 0;
   const capeWave = (Math.floor(qt * 6) % 3 - 1) * 1.2 + (run ? 3.5 : 0) + (P.state === 'attack' ? 2.5 : 0);
 
-  // 1. Billowing crimson cape with gold border (matching sor2_pixel_battle)
-  hg.fillStyle = '#7a0e1c';
+  // 1. Billowing cape with gold border
+  hg.fillStyle = isAnna ? '#761240' : '#7a0e1c';
   hg.beginPath();
   hg.moveTo(-3, -24);
   hg.lineTo(-12 - capeWave, -14);
@@ -672,7 +674,7 @@ function drawPlayerPixel(P) {
   hg.lineTo(2, -23);
   hg.closePath();
   hg.fill();
-  hg.fillStyle = '#c81d2e';
+  hg.fillStyle = isAnna ? '#d42c72' : '#c81d2e';
   hg.beginPath();
   hg.moveTo(-3, -24);
   hg.lineTo(-10 - capeWave, -15);
@@ -687,18 +689,18 @@ function drawPlayerPixel(P) {
   const drawLeg = (lx, ly, sw, bright) => {
     const kx = lx + Math.sin(sw) * 6, ky = ly + Math.cos(sw) * 6;
     const fx = kx + Math.sin(sw * 0.6) * 6, fy = ky + Math.cos(sw * 0.6) * 6;
-    hg.strokeStyle = bright ? '#98a8be' : '#58657a';
-    hg.lineWidth = 4.2; hg.lineCap = 'butt';
+    hg.strokeStyle = bright ? (isAnna ? '#b4bcd4' : '#98a8be') : (isAnna ? '#6a6888' : '#58657a');
+    hg.lineWidth = isAnna ? 3.6 : 4.2; hg.lineCap = 'butt';
     hg.beginPath(); hg.moveTo(lx, ly); hg.lineTo(kx, ky); hg.lineTo(fx, fy); hg.stroke();
     if (bright) {
-      hg.fillStyle = '#dce6f2';
+      hg.fillStyle = '#edf2fc';
       hg.fillRect(kx - 1.5, ky - 1.5, 3, 3); // knee cop highlight
     }
     // Armored sabaton boot
-    hg.fillStyle = bright ? '#7888a0' : '#404a5c';
-    hg.fillRect(fx - 2, fy - 1.5, 6, 3.2);
+    hg.fillStyle = bright ? (isAnna ? '#827ea0' : '#7888a0') : '#404a5c';
+    hg.fillRect(fx - 2, fy - 1.5, isAnna ? 5.2 : 6, 3.2);
     hg.fillStyle = '#dce6f2';
-    hg.fillRect(fx + 1, fy - 1.5, 2.5, 1.5);
+    hg.fillRect(fx + 1, fy - 1.5, 2.2, 1.5);
   };
 
   // 2. Back leg
@@ -713,58 +715,104 @@ function drawPlayerPixel(P) {
   // 4. Front leg
   drawLeg(2.5, -12, legSw, true);
 
-  // 5. Armored Torso + Royal Blue Split Tabard + Gold Belt
-  hg.fillStyle = '#6c7c92';
-  hg.fillRect(-5.5, -25, 11.5, 13);
-  hg.fillStyle = '#aebcd0';
-  hg.fillRect(-4.5, -25, 8.5, 8);
-  hg.fillStyle = '#dce6f2';
-  hg.fillRect(-3.5, -24, 5, 3); // chest plate specular
+  // 5. Armored Torso + Tabard / Flared Battle Skirt + Gold Belt
+  if (isAnna) {
+    // Sleek pearl-silver cuirass
+    hg.fillStyle = '#7e7c9e';
+    hg.fillRect(-4.8, -25, 10, 11);
+    hg.fillStyle = '#c8d0e4';
+    hg.fillRect(-4, -25, 7.6, 8);
+    hg.fillStyle = '#eef4ff';
+    hg.fillRect(-3, -24, 4.5, 3);
+    // Flared royal violet battle skirt with gold hem
+    hg.fillStyle = '#561c88';
+    hg.beginPath(); hg.moveTo(-4.8, -15); hg.lineTo(5.2, -15); hg.lineTo(7, -6); hg.lineTo(0.2, -4.5); hg.lineTo(-6.5, -6); hg.closePath(); hg.fill();
+    hg.fillStyle = '#8a38c8';
+    hg.fillRect(-2.5, -15, 5.4, 8.8);
+    hg.fillStyle = '#f4be38';
+    hg.fillRect(-6, -6.6, 12.5, 1.5);
+    // Cinched belt & gold buckle
+    hg.fillStyle = '#4e1e46'; hg.fillRect(-5, -15.6, 10.4, 2.2);
+    hg.fillStyle = '#ffd24a'; hg.fillRect(-0.5, -16, 2.8, 3);
+    // Rose neck scarf & gold clasp
+    hg.fillStyle = '#d42c72'; hg.fillRect(-4.6, -26, 9.6, 2.8);
+    hg.fillStyle = '#ffd24a'; hg.fillRect(-2, -25.5, 2.4, 2.4);
+  } else {
+    hg.fillStyle = '#6c7c92';
+    hg.fillRect(-5.5, -25, 11.5, 13);
+    hg.fillStyle = '#aebcd0';
+    hg.fillRect(-4.5, -25, 8.5, 8);
+    hg.fillStyle = '#dce6f2';
+    hg.fillRect(-3.5, -24, 5, 3); // chest plate specular
 
-  // Royal blue tabard skirt with gold trim
-  hg.fillStyle = '#1d44a8';
-  hg.beginPath(); hg.moveTo(-4, -15); hg.lineTo(5, -15); hg.lineTo(4.5, -6); hg.lineTo(0.5, -4.5); hg.lineTo(-3.5, -6); hg.closePath(); hg.fill();
-  hg.fillStyle = '#3268e6';
-  hg.fillRect(-2.5, -15, 5.5, 8.5);
-  hg.fillStyle = '#f4be38';
-  hg.fillRect(-3.5, -6.5, 8, 1.4); // gold hem
+    // Royal blue tabard skirt with gold trim
+    hg.fillStyle = '#1d44a8';
+    hg.beginPath(); hg.moveTo(-4, -15); hg.lineTo(5, -15); hg.lineTo(4.5, -6); hg.lineTo(0.5, -4.5); hg.lineTo(-3.5, -6); hg.closePath(); hg.fill();
+    hg.fillStyle = '#3268e6';
+    hg.fillRect(-2.5, -15, 5.5, 8.5);
+    hg.fillStyle = '#f4be38';
+    hg.fillRect(-3.5, -6.5, 8, 1.4); // gold hem
 
-  // Leather belt & gold buckle
-  hg.fillStyle = '#4a2c18'; hg.fillRect(-5.5, -15.5, 11.5, 2.4);
-  hg.fillStyle = '#ffd24a'; hg.fillRect(-0.5, -16, 3.2, 3.2);
+    // Leather belt & gold buckle
+    hg.fillStyle = '#4a2c18'; hg.fillRect(-5.5, -15.5, 11.5, 2.4);
+    hg.fillStyle = '#ffd24a'; hg.fillRect(-0.5, -16, 3.2, 3.2);
 
-  // Crimson neck scarf & gold clasp (just like sor2_pixel_battle!)
-  hg.fillStyle = '#c81d2e'; hg.fillRect(-5, -26, 10.5, 3);
-  hg.fillStyle = '#ffd24a'; hg.fillRect(-2.5, -25.5, 2.5, 2.5);
+    // Crimson neck scarf & gold clasp (just like sor2_pixel_battle!)
+    hg.fillStyle = '#c81d2e'; hg.fillRect(-5, -26, 10.5, 3);
+    hg.fillStyle = '#ffd24a'; hg.fillRect(-2.5, -25.5, 2.5, 2.5);
+  }
 
-  // 6. Iconic Knight Helmet + Flowing Red Plume + Glowing Cyan Visor
+  // 6. Helmet / Valkyrie Helm
   const hy = -32 + (P.state === 'hurt' ? 1 : 0);
-  // Flowing red feather plume
-  hg.fillStyle = '#921020';
-  hg.beginPath(); hg.moveTo(-1, hy - 5); hg.quadraticCurveTo(-8, hy - 11, -14 - capeWave * 0.4, hy - 3); hg.quadraticCurveTo(-8, hy - 3, -2, hy - 2); hg.fill();
-  hg.fillStyle = '#e82234';
-  hg.beginPath(); hg.moveTo(-1, hy - 5.5); hg.quadraticCurveTo(-7, hy - 10, -12 - capeWave * 0.4, hy - 4.5); hg.quadraticCurveTo(-7, hy - 5, -1, hy - 3); hg.fill();
+  if (isAnna) {
+    // Flowing golden ponytail + rose ribbon
+    hg.fillStyle = '#b87c20';
+    hg.beginPath(); hg.moveTo(-3, hy - 3); hg.quadraticCurveTo(-10, hy - 5, -14 - capeWave * 0.45, hy + 4); hg.quadraticCurveTo(-9, hy + 5, -3, hy + 1); hg.fill();
+    hg.fillStyle = '#f4c24e';
+    hg.beginPath(); hg.moveTo(-3, hy - 3.5); hg.quadraticCurveTo(-9, hy - 4.5, -12 - capeWave * 0.4, hy + 2.5); hg.quadraticCurveTo(-8, hy + 2.5, -3, hy); hg.fill();
+    hg.fillStyle = '#f04a8c'; hg.fillRect(-5.5, hy - 3.2, 2.4, 3);
+    // Open-front face
+    hg.fillStyle = '#f2c4a0'; hg.fillRect(-2, hy - 3, 7.5, 7.2);
+    // Eyes
+    hg.fillStyle = '#241838'; hg.fillRect(0.8, hy - 1.5, 1.8, 2); hg.fillRect(3.6, hy - 1.5, 1.6, 2);
+    hg.fillStyle = '#8ef4ff'; hg.fillRect(1.1, hy - 1.2, 1.1, 1.1); hg.fillRect(3.8, hy - 1.2, 1.0, 1.1);
+    // Sculpted silver Valkyrie helm dome & side guard
+    hg.fillStyle = '#7e7c9e'; hg.fillRect(-5, hy - 6, 10.5, 4); hg.fillRect(-5, hy - 3, 4.5, 7.5);
+    hg.fillStyle = '#d4dcf0'; hg.fillRect(-4, hy - 6.8, 8.8, 3.6); hg.fillRect(-4, hy - 3, 3.2, 6);
+    hg.fillStyle = '#ffffff'; hg.fillRect(-3, hy - 6.8, 5.5, 2);
+    // Gold forehead diadem + wing on temple
+    hg.fillStyle = '#ffd24a'; hg.fillRect(0, hy - 6.2, 5.5, 2.2);
+    hg.fillStyle = '#ff6af0'; hg.fillRect(2.2, hy - 5.8, 1.6, 1.6);
+    hg.fillStyle = '#fff9e6';
+    hg.beginPath(); hg.moveTo(-2, hy - 3); hg.lineTo(-9, hy - 9); hg.lineTo(-7.5, hy - 4); hg.lineTo(-2, hy - 1); hg.closePath(); hg.fill();
+  } else {
+    // Flowing red feather plume
+    hg.fillStyle = '#921020';
+    hg.beginPath(); hg.moveTo(-1, hy - 5); hg.quadraticCurveTo(-8, hy - 11, -14 - capeWave * 0.4, hy - 3); hg.quadraticCurveTo(-8, hy - 3, -2, hy - 2); hg.fill();
+    hg.fillStyle = '#e82234';
+    hg.beginPath(); hg.moveTo(-1, hy - 5.5); hg.quadraticCurveTo(-7, hy - 10, -12 - capeWave * 0.4, hy - 4.5); hg.quadraticCurveTo(-7, hy - 5, -1, hy - 3); hg.fill();
 
-  // Steel visored helm
-  hg.fillStyle = '#6c7c92';
-  hg.fillRect(-5.5, hy - 5.5, 11.5, 10.5);
-  hg.fillStyle = '#aebcd0';
-  hg.fillRect(-4.5, hy - 6.5, 9.5, 9.5);
-  hg.fillStyle = '#e6eef8';
-  hg.fillRect(-3.5, hy - 6.5, 6, 3.5); // dome highlight
+    // Steel visored helm
+    hg.fillStyle = '#6c7c92';
+    hg.fillRect(-5.5, hy - 5.5, 11.5, 10.5);
+    hg.fillStyle = '#aebcd0';
+    hg.fillRect(-4.5, hy - 6.5, 9.5, 9.5);
+    hg.fillStyle = '#e6eef8';
+    hg.fillRect(-3.5, hy - 6.5, 6, 3.5); // dome highlight
 
-  // Dark visor slit + glowing cyan pixel eyes
-  hg.fillStyle = '#0d1018';
-  hg.fillRect(-0.5, hy - 2, 6.8, 2.6);
-  hg.fillStyle = '#5ef6ff';
-  hg.fillRect(0.5, hy - 1.5, 2.2, 1.6);
-  hg.fillRect(3.6, hy - 1.5, 2.0, 1.6);
+    // Dark visor slit + glowing cyan pixel eyes
+    hg.fillStyle = '#0d1018';
+    hg.fillRect(-0.5, hy - 2, 6.8, 2.6);
+    hg.fillStyle = '#5ef6ff';
+    hg.fillRect(0.5, hy - 1.5, 2.2, 1.6);
+    hg.fillRect(3.6, hy - 1.5, 2.0, 1.6);
 
-  // Vertical visor mouthguard vent bars
-  hg.fillStyle = '#2d3646';
-  hg.fillRect(0.5, hy + 1.5, 1.1, 3);
-  hg.fillRect(2.6, hy + 1.5, 1.1, 3);
-  hg.fillRect(4.6, hy + 1.5, 1.1, 3);
+    // Vertical visor mouthguard vent bars
+    hg.fillStyle = '#2d3646';
+    hg.fillRect(0.5, hy + 1.5, 1.1, 3);
+    hg.fillRect(2.6, hy + 1.5, 1.1, 3);
+    hg.fillRect(4.6, hy + 1.5, 1.1, 3);
+  }
 
   if (SAVE.crafted.crown) {
     hg.fillStyle = '#ffd24a';
@@ -800,12 +848,12 @@ function drawPlayerPixel(P) {
   hg.restore();
 
   // Armored sword arm + pauldron + gauntlet
-  hg.strokeStyle = '#aebcd0'; hg.lineWidth = 3.6; hg.lineCap = 'butt';
+  hg.strokeStyle = isAnna ? '#c8d0e4' : '#aebcd0'; hg.lineWidth = isAnna ? 3.2 : 3.6; hg.lineCap = 'butt';
   hg.beginPath(); hg.moveTo(sx, sy); hg.lineTo(hx, hy2); hg.stroke();
-  hg.fillStyle = '#dce6f2'; hg.fillRect(sx - 2.5, sy - 2.5, 5.5, 4.5); // pauldron
-  hg.fillStyle = '#4a566b'; hg.fillRect(hx - 1.8, hy2 - 1.8, 3.6, 3.6); // gauntlet
+  hg.fillStyle = '#eef4ff'; hg.fillRect(sx - 2.5, sy - 2.5, isAnna ? 4.8 : 5.5, isAnna ? 4 : 4.5); // pauldron
+  hg.fillStyle = isAnna ? '#46385c' : '#4a566b'; hg.fillRect(hx - 1.8, hy2 - 1.8, 3.4, 3.4); // gauntlet
 
-  // 8. Royal Blue & Gold 'M' Shield (worn on off-side like sor2_pixel_battle!)
+  // 8. Shield ('M' for Mikkel, 'A' for Anna)
   if (P.state !== 'drink') {
     const shx = P.state === 'attack' ? -5.5 : -4.5, shy = -17;
     hg.fillStyle = '#f4be38'; // gold outer border
@@ -817,7 +865,7 @@ function drawPlayerPixel(P) {
     hg.lineTo(shx - 5.5, shy + 1);
     hg.closePath();
     hg.fill();
-    hg.fillStyle = '#2250c8'; // royal blue shield face
+    hg.fillStyle = isAnna ? '#6c28a8' : '#2250c8'; // royal violet or royal blue shield face
     hg.beginPath();
     hg.moveTo(shx - 4, shy - 4.5);
     hg.lineTo(shx + 4, shy - 4.5);
@@ -826,13 +874,20 @@ function drawPlayerPixel(P) {
     hg.lineTo(shx - 4, shy + 0.8);
     hg.closePath();
     hg.fill();
-    // Crisp pixel 'M' emblem in gold
+    // Crisp pixel 'A' or 'M' emblem in gold
     hg.fillStyle = '#ffd84a';
-    hg.fillRect(shx - 2.8, shy - 3, 1.3, 5.2);
-    hg.fillRect(shx + 1.5, shy - 3, 1.3, 5.2);
-    hg.fillRect(shx - 1.5, shy - 2, 1.2, 1.6);
-    hg.fillRect(shx + 0.3, shy - 2, 1.2, 1.6);
-    hg.fillRect(shx - 0.6, shy - 0.6, 1.2, 1.6);
+    if (isAnna) {
+      hg.fillRect(shx - 1.2, shy - 3.2, 2.4, 1.3);
+      hg.fillRect(shx - 2.4, shy - 2, 1.3, 4.4);
+      hg.fillRect(shx + 1.1, shy - 2, 1.3, 4.4);
+      hg.fillRect(shx - 1.5, shy - 0.2, 3.0, 1.2);
+    } else {
+      hg.fillRect(shx - 2.8, shy - 3, 1.3, 5.2);
+      hg.fillRect(shx + 1.5, shy - 3, 1.3, 5.2);
+      hg.fillRect(shx - 1.5, shy - 2, 1.2, 1.6);
+      hg.fillRect(shx + 0.3, shy - 2, 1.2, 1.6);
+      hg.fillRect(shx - 0.6, shy - 0.6, 1.2, 1.6);
+    }
   }
 
   hg.restore();
@@ -1143,7 +1198,7 @@ function drawPixelFx() {
   for (const t of F.texts) {
     const sc = Math.max(2, Math.round(t.size / 9));
     g.globalAlpha = t.t < 0.7 ? 1 : Math.max(0, (1 - t.t) / 0.3);
-    const clean = String(t.text).replace(/[^\x20-\x7E]/g, '').trim() || '!';
+    const clean = String(t.text).replace(/[^\x20-\x7EÆØÅæøå]/g, '').trim() || '!';
     drawPxText(g, clean, t.x, t.y - sc * 4, sc, '#ffffff', t.col, 'center', '#09070d');
   }
   g.globalAlpha = 1;
@@ -1152,10 +1207,42 @@ function drawPixelFx() {
 
 // ---------------- CLASSIC STREETS OF RAGE 2 TOP ARCADE HUD ----------------
 function ensureHeroPortrait() {
-  if (_pxPortReady) return _pxPortHero;
-  _pxPortReady = true;
+  const id = heroId();
+  if (_pxPortHeroId === id) return _pxPortHero;
+  _pxPortHeroId = id;
   const g = _pxPortHero.getContext('2d');
   g.imageSmoothingEnabled = false;
+  if (id === 'anna') {
+    // Deep royal plum arcade portrait background
+    g.fillStyle = '#281442'; g.fillRect(0, 0, 32, 32);
+    g.fillStyle = '#402068'; g.fillRect(2, 2, 28, 12);
+    // Flowing golden ponytail & rose ribbon
+    g.fillStyle = '#b87c20'; g.fillRect(3, 9, 8, 14);
+    g.fillStyle = '#f4c24e'; g.fillRect(4, 9, 6, 11);
+    g.fillStyle = '#f04a8c'; g.fillRect(7, 9, 3, 4);
+    // Rose cape & pearl-silver pauldrons
+    g.fillStyle = '#c8286c'; g.fillRect(4, 21, 24, 11);
+    g.fillStyle = '#7e7c9e'; g.fillRect(6, 22, 20, 10);
+    g.fillStyle = '#d4dcf0'; g.fillRect(8, 22, 15, 7);
+    g.fillStyle = '#d42c72'; g.fillRect(9, 20, 14, 3);
+    g.fillStyle = '#ffd24a'; g.fillRect(14, 21, 3, 3);
+    // Sculpted Valkyrie helm + face
+    g.fillStyle = '#0b0810'; g.fillRect(9, 6, 15, 15);
+    g.fillStyle = '#f4c6a4'; g.fillRect(12, 11, 10, 9);
+    // Rosy cheek & bright eyes with lashes
+    g.fillStyle = '#e88aa0'; g.fillRect(19, 16, 2, 1);
+    g.fillStyle = '#241838'; g.fillRect(13, 13, 3, 3); g.fillRect(19, 13, 2, 3);
+    g.fillStyle = '#8ef4ff'; g.fillRect(14, 14, 2, 2); g.fillRect(19, 14, 2, 2);
+    // Silver helm dome & side guard
+    g.fillStyle = '#7e7c9e'; g.fillRect(10, 7, 13, 5); g.fillRect(10, 11, 4, 9);
+    g.fillStyle = '#d4dcf0'; g.fillRect(11, 7, 11, 4); g.fillRect(11, 11, 2, 7);
+    g.fillStyle = '#ffffff'; g.fillRect(12, 7, 7, 2);
+    // Gold forehead diadem + star gem + temple wing
+    g.fillStyle = '#ffd24a'; g.fillRect(14, 8, 8, 3);
+    g.fillStyle = '#ff6af0'; g.fillRect(17, 9, 2, 2);
+    g.fillStyle = '#fff9e6'; g.fillRect(5, 4, 4, 2); g.fillRect(7, 6, 4, 3); g.fillRect(9, 8, 3, 3);
+    return _pxPortHero;
+  }
   // Deep arcade blue portrait background
   g.fillStyle = '#182446'; g.fillRect(0, 0, 32, 32);
   g.fillStyle = '#243668'; g.fillRect(2, 2, 28, 12);
@@ -1222,7 +1309,7 @@ function drawHUDPixel() {
   g.save();
   g.imageSmoothingEnabled = false;
 
-  // -------- 1. TOP-LEFT: MIKKEL PORTRAIT + GREEN ARCADE HP BAR --------
+  // -------- 1. TOP-LEFT: HERO PORTRAIT + GREEN ARCADE HP BAR --------
   const portS = Math.round(54 * s);
   const lx = Math.round(16 * s), ly = Math.round(14 * s);
   drawPixelFrameBox(g, lx, ly, portS, portS, p);
@@ -1258,9 +1345,9 @@ function drawHUDPixel() {
     g.fillRect(barX, stY, stFill, stH);
   }
 
-  // 'MIKKEL' arcade label + potion counter under portrait/bar
+  // Hero arcade label + potion counter under portrait/bar
   const txtS = Math.max(2, Math.round(2.5 * s));
-  drawPxText(g, HERO_NAME, barX, stY + stH + p * 3, txtS, '#ffffff', '#c4d0e2', 'left');
+  drawPxText(g, heroName(), barX, stY + stH + p * 3, txtS, '#ffffff', '#c4d0e2', 'left');
 
   // Pixel potion flask icon + count under portrait
   const pxPotX = lx + p, pxPotY = ly + portS + p * 3;
@@ -1269,12 +1356,11 @@ function drawHUDPixel() {
   g.fillStyle = '#3ee060'; g.fillRect(pxPotX + p, pxPotY + p * 2, p * 3, p * 4);
   drawPxText(g, 'x' + P.flasks, pxPotX + p * 6, pxPotY + p, Math.max(2, Math.round(2.1 * s)), '#ffe868', '#d89828', 'left');
 
-  // -------- 2. TOP-CENTER: CLASSIC ARCADE TIMER + 16-BIT TOGGLE --------
+  // -------- 2. TOP-CENTER: CLASSIC ARCADE TIMER --------
   const sec = Math.max(0, Math.floor(F.time));
   const mm = Math.floor(sec / 60), ss = String(sec % 60).padStart(2, '0');
-  drawPxText(g, 'TIME', SW / 2, ly + p, Math.max(2, Math.round(2.4 * s)), '#ffe858', '#d89218', 'center');
+  drawPxText(g, 'TID', SW / 2, ly + p, Math.max(2, Math.round(2.4 * s)), '#ffe858', '#d89218', 'center');
   drawPxText(g, `${mm}:${ss}`, SW / 2, ly + p + Math.round(22 * s), Math.max(2, Math.round(2.8 * s)), '#ffffff', '#cfd8e8', 'center');
-  drawPixelTogglePill(g, s);
 
   // -------- 3. TOP-RIGHT: BOSS PORTRAIT + SEGMENTED RED BOSS BAR --------
   // Leave room on the far right for BTNS.pause (at SW - 42)
@@ -1371,11 +1457,11 @@ function drawHUDPixel() {
     g.restore();
   } else if (INPUT.kb) {
     g.save(); g.globalAlpha = 0.72;
-    drawPxText(g, 'MOVE: WASD / ARROWS', Math.round(18 * s), SH - Math.round(26 * s), Math.max(1, Math.round(1.6 * s)), '#ffffff', '#9aa8be', 'left');
+    drawPxText(g, 'BEVEG: WASD / PILTASTER', Math.round(18 * s), SH - Math.round(26 * s), Math.max(1, Math.round(1.6 * s)), '#ffffff', '#9aa8be', 'left');
     g.restore();
   }
 
-  // -------- 5. STAGE INTRO BANNER / YOU DIED --------
+  // -------- 5. STAGE INTRO BANNER / DU DØDE --------
   if (F.banner) {
     const B = F.banner, a = Math.min(1, B.t / 0.25, (B.dur - B.t) / 0.4);
     if (a > 0.04) {
@@ -1385,10 +1471,10 @@ function drawHUDPixel() {
       g.fillStyle = '#09070d'; g.fillRect(0, gy - bh / 2 - p, SW, bh + p * 2);
       g.fillStyle = '#e8b838'; g.fillRect(0, gy - bh / 2, SW, p * 2); g.fillRect(0, gy + bh / 2 - p * 2, SW, p * 2);
       g.fillStyle = '#1a1224'; g.fillRect(0, gy - bh / 2 + p * 2, SW, bh - p * 4);
-      const cleanT = String(B.text).replace(/[^\x20-\x7E]/g, '').trim();
+      const cleanT = String(B.text).replace(/[^\x20-\x7EÆØÅæøå]/g, '').trim();
       drawPxText(g, cleanT, SW / 2, gy - (B.sub ? Math.round(24 * s) : Math.round(12 * s)), Math.max(3, Math.round(4.2 * s)), '#ffe858', '#e07a18', 'center');
       if (B.sub) {
-        const cleanSub = String(B.sub).replace(/[^\x20-\x7E]/g, '').trim();
+        const cleanSub = String(B.sub).replace(/[^\x20-\x7EÆØÅæøå]/g, '').trim();
         drawPxText(g, cleanSub, SW / 2, gy + Math.round(12 * s), Math.max(2, Math.round(2.1 * s)), '#ffffff', '#b0bed4', 'center');
       }
       g.restore();
@@ -1398,7 +1484,7 @@ function drawHUDPixel() {
   if (F.over && F.result === 'lose' && F.overT > 0.6) {
     const gy = Math.round(SH / 2), bh = Math.round(104 * s);
     g.fillStyle = 'rgba(9,7,13,0.82)'; g.fillRect(0, gy - bh / 2, SW, bh);
-    drawPxText(g, 'GAME OVER', SW / 2, gy - Math.round(20 * s), Math.max(4, Math.round(6 * s)), '#ff4838', '#8c1018', 'center');
+    drawPxText(g, 'DU DØDE', SW / 2, gy - Math.round(20 * s), Math.max(4, Math.round(6 * s)), '#ff4838', '#8c1018', 'center');
   }
 
   g.restore();
