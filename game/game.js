@@ -796,6 +796,19 @@ function autoAim(P) {
   const b = F.b;
   if (!b.dead && !b.ghost) { best = b; bd = dist(P, b) - b.r; }
   for (const m of F.minions) { const d = dist(P, m) - m.r; if (d < 140 && d < bd) { best = m; bd = d; } }
+  const reach = P.w.reach + P.r;
+  if (F.objs) {
+    let bestObj = null, od = 1e9;
+    for (const o of F.objs) {
+      const ready = (o.k === 'drop' && o.state === 'hang') || ((o.k === 'barrel' || o.k === 'shrine') && o.state === 'idle');
+      if (!ready) continue;
+      const pt = o.k === 'drop' ? { x: o.lx, y: o.ly } : o;
+      const rr = o.k === 'drop' ? o.lr + 10 : o.r + 6;
+      const d = dist(P, pt) - rr;
+      if (d <= reach + 22 && d < od) { bestObj = pt; od = d; }
+    }
+    if (bestObj && (od < bd || bd > reach)) { best = bestObj; }
+  }
   if (best) P.face = Math.atan2(best.y - P.y, best.x - P.x);
 }
 function startAttack(P, c) {
@@ -922,8 +935,10 @@ function checkPlayerHits(P) {
   if (F.objs) for (const o of F.objs) {
     if (P.hitSet.has(o) || !(o.k === 'barrel' || o.k === 'shrine' || o.k === 'drop')) continue;
     if (o.k === 'barrel' && o.state !== 'idle') continue;
+    if (o.k === 'drop' && o.state !== 'hang') continue;
     const tgtO = o.k === 'drop' ? { x: o.lx, y: o.ly } : o, rr = o.k === 'drop' ? o.lr + 10 : o.r + 6;
-    if (hits(tgtO, rr)) { P.hitSet.add(o); lairHit(o); sfx('hit'); }
+    const closeLever = o.k === 'drop' && dist(P, tgtO) <= P.r + rr + 24;
+    if (hits(tgtO, rr) || closeLever) { P.hitSet.add(o); lairHit(o); sfx('hit'); }
   }
 }
 
