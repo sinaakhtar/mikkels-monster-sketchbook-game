@@ -19,7 +19,7 @@ const RIGS_PX = {
   },
 };
 
-function isPixelSupported(id) { return id === PIXEL_BOSS_ID; }
+function isPixelSupported(id) { return !!id; }
 function isPixelPref() { return SAVE.pixelM27 !== false; }
 function isPixelMode() { return !!(F && F.b && isPixelSupported(F.b.id) && isPixelPref()); }
 
@@ -31,9 +31,9 @@ function syncBossPixelAssets(b) {
     b._origRigImg = b.rigImg;
   }
   if (!b._pxImg) {
-    b._pxImg = img('a/m27_px.webp');
-    b._pxRig = RIGS_PX.m27;
-    b._pxRigImg = img('a/rig_m27_px.webp');
+    b._pxImg = img('a/' + b.id + '_px.webp');
+    b._pxRig = RIGS_PX[b.id] || (typeof RIGS !== 'undefined' && RIGS[b.id]) || b._origRig;
+    b._pxRigImg = img('a/rig_' + b.id + '_px.webp');
   }
   if (isPixelPref()) {
     b.img = b._pxImg;
@@ -52,7 +52,7 @@ function togglePixelMode() {
   if (typeof sfx === 'function') sfx('click');
   if (F && F.b && isPixelSupported(F.b.id)) {
     syncBossPixelAssets(F.b);
-    F.pxFloorC = F.pxFloorC || renderPixelFloor(hashStr(F.b.id) + 2700);
+    F.pxFloorC = F.pxFloorC || renderPixelFloor(hashStr(F.b.id) + 2700, F.b.def ? F.b.def.region : 0);
   }
   if (typeof UI !== 'undefined' && UI.toast) {
     UI.toast(isPixelPref() ? '🕹️ 16-Bit Arcade Look: ON' : '🎨 Original Sketchbook Look: ON');
@@ -171,50 +171,60 @@ function drawPixelShadow(x, y, r, alpha = 0.78) {
   g.restore();
 }
 
-// ---------------- 16-BIT AKERSHUS COURTYARD ARENA ----------------
-function renderPixelFloor(seed) {
+// ---------------- 16-BIT OSLO REGION PALETTES & ARENAS ----------------
+const PX_THEMES = [
+  // 0: Akershus Fortress (blue-slate flagstones, crimson banners)
+  { mortar: '#141824', pal: ['#2a3446', '#313d52', '#252e3f', '#38465d', '#2d384b'], bevel: '#475772', sh: '#1b2230', speckA: '#263c2c', speckB: '#3d1620', sky: '#0c1126', sil: '#151d38', wall: '#232b3d', brick: '#313c54', merlon: '#2d374e', merlonHi: '#465472', rim: '#3b4760', bannerA: '#a81928', bannerB: '#d82838', bannerTrim: '#e8b838', side: '#1e2433', curb: '#181c28', torchCol: '255,165,55' },
+  // 1: Vigelandsparken & Frogner (moonlit granite park plaza)
+  { mortar: '#161a24', pal: ['#323948', '#3c4556', '#2b3240', '#444f62', '#353e4e'], bevel: '#58667e', sh: '#1e232e', speckA: '#2d4536', speckB: '#283044', sky: '#10142c', sil: '#1b2242', wall: '#2c3342', brick: '#3b4458', merlon: '#374052', merlonHi: '#525f78', rim: '#48546c', bannerA: '#24527a', bannerB: '#3a78a8', bannerTrim: '#d8e4f0', side: '#222836', curb: '#191e2a', torchCol: '255,195,95' },
+  // 2: Akerselva & Grünerløkka (mossy wet cobbles & red-brick mills)
+  { mortar: '#141914', pal: ['#2b3430', '#333f38', '#242c28', '#3b473e', '#2e3832'], bevel: '#4d5e50', sh: '#18201a', speckA: '#356b38', speckB: '#483424', sky: '#0e131e', sil: '#1a1e28', wall: '#3e2320', brick: '#5c342c', merlon: '#4b2a24', merlonHi: '#744438', rim: '#583830', bannerA: '#2a6b3a', bannerB: '#42a052', bannerTrim: '#d0b048', side: '#2b1a18', curb: '#1b1414', torchCol: '215,255,95' },
+  // 3: Holmenkollen & Nordmarka (forest earth, mossy stones, timber)
+  { mortar: '#16130e', pal: ['#352c22', '#3e3327', '#2c241c', '#453a2c', '#312920'], bevel: '#584a38', sh: '#1e1812', speckA: '#2a4a2c', speckB: '#4a524e', sky: '#0a1622', sil: '#122634', wall: '#282019', brick: '#3c3024', merlon: '#2f3d28', merlonHi: '#485e3c', rim: '#4b3c2c', bannerA: '#1d4d32', bannerB: '#2e744c', bannerTrim: '#c8d8a0', side: '#201914', curb: '#16120e', torchCol: '255,175,65' },
+  // 4: Oslofjorden & Bjørvika (wooden harbor planks & wet pier stone)
+  { mortar: '#101820', pal: ['#3c2e22', '#473628', '#33271d', '#2b3944', '#31414e'], bevel: '#5a4938', sh: '#1a1a20', speckA: '#1d4d58', speckB: '#223848', sky: '#091320', sil: '#112234', wall: '#262d38', brick: '#35404e', merlon: '#323a46', merlonHi: '#4a5868', rim: '#425060', bannerA: '#18546e', bannerB: '#2a84a4', bannerTrim: '#e0c068', side: '#1b222c', curb: '#141a22', torchCol: '120,230,255' },
+  // 5: Slottet & Ekeberg Nightmare Halls (crimson royal marble & obsidian)
+  { mortar: '#160a10', pal: ['#3e1c22', '#4a2228', '#34161c', '#52262c', '#3b1a22'], bevel: '#6e363c', sh: '#200c12', speckA: '#4e1828', speckB: '#24182c', sky: '#240c14', sil: '#3a141c', wall: '#241a24', brick: '#362636', merlon: '#302032', merlonHi: '#4c3450', rim: '#4a2e3e', bannerA: '#8c1428', bannerB: '#c82038', bannerTrim: '#ffd058', side: '#1c121c', curb: '#140c14', torchCol: '215,115,255' },
+];
+
+function renderPixelFloor(seed, region = 0) {
+  const th = PX_THEMES[region] || PX_THEMES[0];
   const W = Math.ceil(AW / PX), H = Math.ceil(AH / PX);
   const small = document.createElement('canvas'); small.width = W; small.height = H;
   const g = small.getContext('2d');
   const R = seeded(seed || 2727);
 
-  // Base dark mortar (#141824)
-  g.fillStyle = '#141824';
+  g.fillStyle = th.mortar;
   g.fillRect(0, 0, W, H);
 
-  // Staggered medieval blue-slate courtyard flagstones matching sor2_pixel_battle
-  const stonePal = ['#2a3446', '#313d52', '#252e3f', '#38465d', '#2d384b'];
-  const rowH = 14;
+  const stonePal = th.pal;
+  const rowH = region === 4 ? 10 : 14;
   for (let ry = 0, row = 0; ry < H; ry += rowH, row++) {
     let rx = (row % 2) ? -13 : 0;
     const h = Math.min(rowH - 1, H - ry);
     while (rx < W) {
-      const sw = 20 + ((R() * 14) | 0);
+      const sw = (region === 4 ? 28 : 20) + ((R() * 14) | 0);
       const col = stonePal[(R() * stonePal.length) | 0];
       const x0 = Math.max(0, rx + 1), w0 = Math.min(W - x0, sw - 1);
       if (w0 > 1 && h > 1) {
         g.fillStyle = col;
         g.fillRect(x0, ry + 1, w0, h);
-        // Top & left 1px stone bevel highlight
-        g.fillStyle = '#475772';
+        g.fillStyle = th.bevel;
         g.fillRect(x0, ry + 1, w0, 1);
         g.fillRect(x0, ry + 1, 1, Math.min(3, h));
-        // Bottom 1px stone shadow
-        g.fillStyle = '#1b2230';
+        g.fillStyle = th.sh;
         g.fillRect(x0, ry + h, w0, 1);
-        // Occasional stone pixel crack or scuff
         if (R() < 0.22 && w0 > 8 && h > 5) {
           let cx = x0 + 3 + ((R() * (w0 - 6)) | 0), cy = ry + 3 + ((R() * (h - 4)) | 0);
-          g.fillStyle = '#121620';
+          g.fillStyle = th.mortar;
           for (let s = 0; s < 4; s++) {
             g.fillRect(cx, cy, 1, 1);
             cx += R() < 0.5 ? 1 : -1;
             if (R() < 0.65) cy += 1;
           }
         }
-        // Subtle moss or dark bloodstain speckles
-        if (R() < 0.08) {
-          g.fillStyle = R() < 0.5 ? '#263c2c' : '#3d1620';
+        if (R() < 0.09) {
+          g.fillStyle = R() < 0.5 ? th.speckA : th.speckB;
           const bx = x0 + 2 + ((R() * Math.max(1, w0 - 5)) | 0), by = ry + 3;
           g.fillRect(bx, by, 3, 2);
           g.fillRect(bx + 1, by - 1, 2, 4);
@@ -224,17 +234,14 @@ function renderPixelFloor(seed) {
     }
   }
 
-  // Top stone curb shadow where castle wall meets floor
   g.fillStyle = 'rgba(8,6,14,0.58)';
   g.fillRect(0, 0, W, 6);
   g.fillStyle = 'rgba(8,6,14,0.3)';
   g.fillRect(0, 6, W, 5);
-  // Left & right wall shadows
   g.fillStyle = 'rgba(8,6,14,0.42)';
   g.fillRect(0, 0, 6, H);
   g.fillRect(W - 6, 0, 6, H);
 
-  // Upscale 3x with nearest-neighbor into AW x AH canvas
   const full = document.createElement('canvas'); full.width = AW; full.height = AH;
   const fg = full.getContext('2d');
   fg.imageSmoothingEnabled = false;
@@ -244,15 +251,15 @@ function renderPixelFloor(seed) {
 
 function drawPixelArena() {
   const g = ctx;
+  const reg = (F && F.b && F.b.def) ? (F.b.def.region || 0) : 0;
+  const th = PX_THEMES[reg] || PX_THEMES[0];
   g.save();
   g.imageSmoothingEnabled = false;
 
-  // Deep night indigo backdrop
-  g.fillStyle = '#0d0f1d';
+  g.fillStyle = th.sky;
   g.fillRect(-OX / SC - 4, -OY / SC - 4, SW / SC + 8, SH / SC + 8);
 
-  // Draw pixel Akershus backdrop in the outer frame (visible above/beside the courtyard)
-  const pxBg = img('a/m27_px_bg.webp');
+  const pxBg = img('a/px_bg_' + reg + '.webp');
   if (pxBg && pxBg.complete && pxBg.naturalWidth) {
     const s = Math.max((SW / SC) / pxBg.naturalWidth, (SH / SC) / pxBg.naturalHeight);
     const dw = Math.round(pxBg.naturalWidth * s), dh = Math.round(pxBg.naturalHeight * s);
@@ -261,32 +268,31 @@ function drawPixelArena() {
     g.globalAlpha = 1;
   }
 
-  // Courtyard cobblestone floor
-  if (!F.pxFloorC) F.pxFloorC = renderPixelFloor(hashStr(F.b.id) + 2700);
+  if (!F.pxFloorC || F.pxFloorReg !== reg) {
+    F.pxFloorC = renderPixelFloor(hashStr(F.b.id) + 2700, reg);
+    F.pxFloorReg = reg;
+  }
   g.drawImage(F.pxFloorC, 0, 0);
 
-  // Stepped 16-bit warm torchlight pools on the floor
-  drawPixelLighting(g);
-
-  // Crisp pixel stone fortress walls framing the playable courtyard (top parapet + archways + side walls)
-  drawPixelCastleRim(g);
+  drawPixelLighting(g, th);
+  drawPixelCastleRim(g, th);
   drawPixelTorches(g);
 
   g.restore();
 }
 
-function drawPixelLighting(g) {
-  // Banded arcade darkness + warm amber torch pools snapped to pixel steps
+function drawPixelLighting(g, th) {
+  const tCol = (th && th.torchCol) || '255,165,55';
   g.save();
   const sources = [
     { x: F.p.x, y: F.p.y - 24, r: 220, col: '255,210,140', a: 0.10 },
   ];
-  if (!F.b.dead) sources.push({ x: F.b.x, y: F.b.y - 30, r: F.b.r * 2.5, col: '255,65,50', a: F.b.p2 ? 0.18 : 0.10 });
+  if (!F.b.dead) sources.push({ x: F.b.x, y: F.b.y - 30, r: F.b.r * 2.5, col: F.b.auraCol || '255,65,50', a: F.b.p2 ? 0.18 : 0.10 });
   const fl = Math.floor(F.time * 10);
   for (let i = 0; i < F.torches.length; i++) {
     const t = F.torches[i];
     const wob = ((fl + i * 3) % 4 === 0) ? 9 : ((fl + i) % 3 === 0 ? -6 : 0);
-    sources.push({ x: t.x, y: t.y, r: 195 + wob, col: '255,165,55', a: 0.16 });
+    sources.push({ x: t.x, y: t.y, r: 195 + wob, col: tCol, a: 0.16 });
   }
   for (const s of sources) {
     const sx = Math.round(s.x / PX) * PX, sy = Math.round(s.y / PX) * PX;
@@ -299,107 +305,95 @@ function drawPixelLighting(g) {
   g.restore();
 }
 
-function drawPixelCastleRim(g) {
+function drawPixelCastleRim(g, th) {
+  th = th || PX_THEMES[0];
   const p = PX;
-  // Streets-of-Rage style elevated rear castle wall (from y=-60 down to y=84)
   const wallTop = -12, wallBot = 84, wallH = wallBot - wallTop;
-  // Deep night sky strip above battlements
-  g.fillStyle = '#0c1126';
+  g.fillStyle = th.sky;
   g.fillRect(-48, -90, AW + 96, 84);
-  // Distant castle silhouette towers in night sky
-  g.fillStyle = '#151d38';
+  g.fillStyle = th.sil;
   g.fillRect(60, -66, 132, 60);
   g.fillRect(AW - 210, -72, 150, 66);
 
-  // Main fortress stone rear wall
-  g.fillStyle = '#232b3d';
+  g.fillStyle = th.wall;
   g.fillRect(-36, wallTop, AW + 72, wallH);
 
-  // Crenellations / battlements along wallTop
   g.fillStyle = '#0b0810';
   g.fillRect(-36, wallTop - p * 4, AW + 72, p * 4);
   for (let x = -24; x < AW + 24; x += p * 12) {
-    g.fillStyle = '#2d374e';
+    g.fillStyle = th.merlon;
     g.fillRect(x, wallTop - p * 5, p * 7, p * 5);
-    g.fillStyle = '#465472';
+    g.fillStyle = th.merlonHi;
     g.fillRect(x, wallTop - p * 5, p * 7, p);
   }
 
-  // Brick courses on rear wall
   for (let y = wallTop + p * 4; y < wallBot; y += p * 6) {
-    g.fillStyle = '#151924';
+    g.fillStyle = th.mortar;
     g.fillRect(-36, y, AW + 72, p);
     const off = (((y - wallTop) / (p * 6)) | 0) % 2 ? p * 7 : 0;
     for (let x = -36 + off; x < AW + 36; x += p * 14) {
-      g.fillStyle = '#151924';
+      g.fillStyle = th.mortar;
       g.fillRect(x, y - p * 5, p, p * 5);
-      g.fillStyle = '#313c54';
+      g.fillStyle = th.brick;
       g.fillRect(x + p, y - p * 5, p * 12, p);
     }
   }
 
-  // Arched barred castle windows along rear wall
   for (const wx of [255, AW - 255]) {
     const ww = p * 12, wh = p * 16, wy = wallBot - wh - p * 5;
-    g.fillStyle = '#3b4760';
+    g.fillStyle = th.rim;
     g.fillRect(wx - ww / 2 - p * 2, wy - p * 2, ww + p * 4, wh + p * 3);
     g.fillStyle = '#0b0d18';
     g.fillRect(wx - ww / 2, wy, ww, wh);
-    g.fillStyle = '#263048';
+    g.fillStyle = th.wall;
     g.fillRect(wx - p, wy, p * 2, wh);
     g.fillRect(wx - ww / 2, wy + p * 7, ww, p * 2);
   }
 
-  // Center arched iron portcullis gate at x = AW/2
   const gx = AW / 2, gw = p * 30, gh = p * 24;
-  g.fillStyle = '#3b4760';
+  g.fillStyle = th.rim;
   g.fillRect(gx - gw / 2 - p * 3, wallBot - gh - p * 3, gw + p * 6, gh + p * 3);
-  g.fillStyle = '#4e5d7a';
+  g.fillStyle = th.merlonHi;
   g.fillRect(gx - gw / 2 - p * 3, wallBot - gh - p * 3, gw + p * 6, p * 2);
   g.fillStyle = '#09080f';
   g.fillRect(gx - gw / 2, wallBot - gh, gw, gh);
-  // Iron portcullis bars + spikes
-  g.fillStyle = '#323c50';
+  g.fillStyle = th.brick;
   for (let bx = gx - gw / 2 + p * 3; bx < gx + gw / 2 - p * 2; bx += p * 4) {
     g.fillRect(bx, wallBot - gh + p * 2, p, gh - p * 5);
   }
   g.fillRect(gx - gw / 2, wallBot - gh + p * 6, gw, p);
   g.fillRect(gx - gw / 2, wallBot - gh + p * 13, gw, p);
 
-  // Crimson & gold hanging Akershus banners on the rear wall
   for (const bx of [132, AW - 132]) {
     const by = wallTop + p * 4;
     g.fillStyle = '#0b0810';
     g.fillRect(bx - p * 5, by - p, p * 10, p * 24);
-    g.fillStyle = '#a81928';
+    g.fillStyle = th.bannerA;
     g.fillRect(bx - p * 4, by, p * 8, p * 21);
-    g.fillStyle = '#d82838';
+    g.fillStyle = th.bannerB;
     g.fillRect(bx - p * 2, by + p, p * 4, p * 17);
-    g.fillStyle = '#e8b838';
+    g.fillStyle = th.bannerTrim;
     g.fillRect(bx - p * 5, by - p, p * 10, p * 2);
     g.fillRect(bx - p * 4, by, p, p * 21);
     g.fillRect(bx + p * 3, by, p, p * 21);
     g.fillRect(bx - p * 4, by + p * 20, p * 8, p);
   }
 
-  // Stone base molding & drop shadow where rear wall meets courtyard flagstones
-  g.fillStyle = '#3b4760';
+  g.fillStyle = th.rim;
   g.fillRect(-12, wallBot - p * 2, AW + 24, p * 2);
   g.fillStyle = '#0b0810';
   g.fillRect(-12, wallBot, AW + 24, p * 2);
   g.fillStyle = 'rgba(7,5,12,0.52)';
   g.fillRect(0, wallBot + p * 2, AW, p * 5);
 
-  // Left & Right side walls + bottom stone curb
-  g.fillStyle = '#1e2433';
+  g.fillStyle = th.side;
   g.fillRect(-36, -12, 36, AH + 48);
   g.fillRect(AW, -12, 36, AH + 48);
-  g.fillStyle = '#181c28';
+  g.fillStyle = th.curb;
   g.fillRect(-36, AH, AW + 72, 36);
-  g.fillStyle = '#39455c';
+  g.fillStyle = th.rim;
   g.fillRect(-6, AH, AW + 12, p * 2);
 
-  // Crisp dark pixel border on sides & bottom
   g.fillStyle = '#0b0810';
   g.fillRect(-p, AH - p, AW + p * 2, p * 2);
   g.fillRect(-p, 0, p * 2, AH);
@@ -1282,16 +1276,29 @@ function drawHUDPixel() {
   drawPxText(g, `${mm}:${ss}`, SW / 2, ly + p + Math.round(22 * s), Math.max(2, Math.round(2.8 * s)), '#ffffff', '#cfd8e8', 'center');
   drawPixelTogglePill(g, s);
 
-  // -------- 3. TOP-RIGHT: GNARLHORN PORTRAIT + SEGMENTED RED BOSS BAR --------
+  // -------- 3. TOP-RIGHT: BOSS PORTRAIT + SEGMENTED RED BOSS BAR --------
   // Leave room on the far right for BTNS.pause (at SW - 42)
   const rxPort = SW - Math.round(82 * s) - portS;
   drawPixelFrameBox(g, rxPort, ly, portS, portS, p);
   g.fillStyle = '#381018';
   g.fillRect(rxPort + p * 2, ly + p * 2, portS - p * 4, portS - p * 4);
-  const pxBossIm = img('a/m27_px.webp');
+  const pxBossIm = b._pxImg || img('a/' + b.id + '_px.webp');
   if (pxBossIm && pxBossIm.complete && pxBossIm.naturalWidth) {
-    // Crop Gnarlhorn's menacing horned pixel head for the portrait box!
-    g.drawImage(pxBossIm, 132, 64, 236, 210, rxPort + p * 2, ly + p * 2, portS - p * 4, portS - p * 4);
+    const iw = pxBossIm.naturalWidth, ih = pxBossIm.naturalHeight;
+    let sx = iw * 0.14, sy = ih * 0.05, sw = iw * 0.72, sh = ih * 0.72;
+    if (b.id === 'm27') { sx = 132; sy = 64; sw = 236; sh = 210; }
+    else if (b.rig && b.rig.parts) {
+      const hp = b.rig.parts.find(pt => pt.t === 'head');
+      if (hp) {
+        const sc = iw / (b.rig.s || 512);
+        const cx = (hp.ox + hp.w * 0.5) * sc, cy = (hp.oy + hp.h * 0.5) * sc;
+        const side = clamp(Math.max(hp.w, hp.h) * sc * 1.25, iw * 0.42, iw * 0.85);
+        sx = clamp(cx - side * 0.5, 0, iw - side);
+        sy = clamp(cy - side * 0.5, 0, ih - side);
+        sw = sh = side;
+      }
+    }
+    g.drawImage(pxBossIm, sx, sy, sw, sh, rxPort + p * 2, ly + p * 2, portS - p * 4, portS - p * 4);
   }
 
   const bBarW = Math.round(Math.min(SW * (SW < 640 ? 0.19 : 0.30), 320 * s));

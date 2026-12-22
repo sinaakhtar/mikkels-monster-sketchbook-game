@@ -108,8 +108,7 @@ const UI = {
     list.forEach((b, idx) => {
       const un = bossUnlocked(b), beat = SAVE.beaten[b.id];
       const spot = (typeof OSLO_SPOTS !== 'undefined' && OSLO_SPOTS[b.id]) || [18 + (idx % 4) * 22, 30 + Math.floor(idx / 4) * 38, reg.short];
-      const pxSup = typeof isPixelSupported === 'function' && isPixelSupported(b.id);
-      const hint = b.boss && !un ? `Beat ${MINORS_TO_UNLOCK_BOSS} monsters (${minorsBeaten(b.region)}/${MINORS_TO_UNLOCK_BOSS})` : (pxSup ? '🕹️ 16-Bit Test!' : (b.start && !beat ? '⚔️ Start here!' : ''));
+      const hint = b.boss && !un ? `Beat ${MINORS_TO_UNLOCK_BOSS} monsters (${minorsBeaten(b.region)}/${MINORS_TO_UNLOCK_BOSS})` : (b.start && !beat ? '⚔️ Start here!' : '');
       const cardPath = `a/${b.id}_card.jpg`;
       if (osloEl && !UI.gridMode) {
         const pin = h(`<div class="mnode ${b.boss ? 'boss' : ''} ${un ? '' : 'locked'} ${beat ? 'beat' : ''}" style="left:${spot[0]}%;top:${spot[1]}%">
@@ -153,10 +152,10 @@ const UI = {
     const pxSup = typeof isPixelSupported === 'function' && isPixelSupported(id);
     const pxOn = pxSup && isPixelPref();
     if (pxOn) {
-      ip.style.backgroundImage = `url(${AURL('a/m27_px_bg.webp')})`;
+      ip.style.backgroundImage = `url(${AURL('a/px_bg_' + b.region + '.webp')})`;
       ip.style.backgroundSize = 'cover';
       ip.style.imageRendering = 'pixelated';
-      ip.innerHTML = `<img src="${AURL('a/m27_px.webp')}" alt="${b.name}" style="width:92%;height:92%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 8px 0 #09070d)">`;
+      ip.innerHTML = `<img src="${AURL('a/' + id + '_px.webp')}" alt="${b.name}" style="width:92%;height:92%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 8px 0 #09070d)">`;
     } else {
       ip.style.backgroundImage = 'none';
       ip.style.imageRendering = '';
