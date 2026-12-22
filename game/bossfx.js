@@ -20,6 +20,16 @@ const STYLE = {
 };
 function hashStr(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
 
+function strikeCurve(u) {
+  // Fast snap-out (0..0.28), brief impact hold (0.28..0.44), smooth settle (0.44..1)
+  if (u <= 0) return 0;
+  if (u >= 1) return 0;
+  if (u < 0.28) { const k = u / 0.28; return 1 - (1 - k) * (1 - k) * (1 - k); }
+  if (u < 0.44) { const k = (u - 0.28) / 0.16; return 1 - 0.06 * k; }
+  const k = (u - 0.44) / 0.56;
+  return 0.94 * (1 - k) * (1 - k);
+}
+
 // ---------------- PREP ----------------
 function prepBoss(b) {
   const st = STYLE[b.id] || ['stomp', 'beast'];
@@ -30,6 +40,7 @@ function prepBoss(b) {
   b.moveKind = ''; b.swingSide = 0; b.swingIdx = 0; b.swingMax = 1; b.dashing = null; b.beaming = 0;
   b.prevWind = 0; b.prevAir = 0; b.at = Math.random() * 10; b.intro = 1.9;
   b.auraCol = '255,70,50';
+  b.ghosts = []; b._ghostCd = 0; b._stepPh = 0; b._dt = 1 / 60;
   setupRig(b);
   const im = b.img;
   const make = () => { try { b.auraCol = avgColor(im); b.glowImg = silhouette(im, `rgb(${b.auraCol})`, 0.07); b.flashImg = silhouette(im, '#fff', 0); } catch (e) {} };
@@ -64,6 +75,7 @@ function avgColor(im) {
 
 // ---------------- ANIMATION STATE ----------------
 function updateBossAnim(b, dt) {
+  b._dt = clamp(dt || 1 / 60, 0.001, 0.05);
   const dx = b.x - b.ax, dy = b.y - b.ay; b.ax = b.x; b.ay = b.y;
   const sp = Math.hypot(dx, dy) / Math.max(dt, 1e-3);
   b.vel += (Math.min(sp, 1200) - b.vel) * Math.min(1, dt * 10);
@@ -71,26 +83,56 @@ function updateBossAnim(b, dt) {
   b.flipS += (b.flipT - b.flipS) * Math.min(1, dt * 9);
   if (b.wind <= 0) b.windP = 0;
   let lt = clamp((dx / Math.max(dt, 1e-3)) / 700, -0.45, 0.45) * b.flipT;
-  if (b.wind > 0) lt = -0.18 - 0.34 * (b.windP || 0);
-  if (b.dashing) lt = 0.58;
+  if (b.wind > 0) lt = -0.2 - 0.36 * (b.windP || 0);
+  if (b.dashing) lt = 0.62;
   if (b.strikeT > 0) {
     const su = 1 - b.strikeT / Math.max(b.strikeDur || 0.34, 0.01);
-    lt = Math.sin(su * Math.PI) * 0.72;
+    lt = strikeCurve(su) * 0.78;
   } else if (b.punch > 0) lt = 0.55;
-  if (b.hurtT > 0) lt = -0.35;
+  if (b.hurtT > 0) lt = -0.38;
   if (b.stagger > 0) lt = Math.sin(F.time * 4) * 0.25;
-  b.lean += (lt - b.lean) * Math.min(1, dt * 15);
+  b.lean += (lt - b.lean) * Math.min(1, dt * 16);
   if (b.prevWind > 0 && b.wind <= 0 && !b.dead) b.punch = Math.max(b.punch || 0, 0.28);
-  if (b.prevAir > 30 && b.air <= 0) b.land = 0.32;
+  if (b.prevAir > 30 && b.air <= 0) {
+    b.land = 0.34;
+    if (typeof F !== 'undefined' && F.fx) {
+      F.fx.push({ kind: 'ring', x: b.x, y: b.y + b.r * 0.35, vx: 0, vy: 0, life: 0.38, t: 0, col: `rgba(${b.auraCol},0.75)`, size: b.r * 0.5, rMax: b.r * 2.1 });
+    }
+  }
   b.prevWind = b.wind; b.prevAir = b.air;
   b.voiceT = Math.max(0, (b.voiceT || 0) - dt);
-  b.punch = Math.max(0, b.punch - dt); b. strikeT = Math.max(0, (b.strikeT || 0) - dt);
+  b.punch = Math.max(0, b.punch - dt); b.strikeT = Math.max(0, (b.strikeT || 0) - dt);
   b.land = Math.max(0, b.land - dt); b.hurtT = Math.max(0, b.hurtT - dt);
   if (b.intro > 0) {
     b.intro -= dt;
     if (Math.random() < 0.7) F.fx.push({ x: b.x + rand(-b.r, b.r), y: b.y + b.r * 0.5 + rand(-8, 8), vx: rand(-30, 30), vy: rand(-140, -40), life: 0.7, t: 0, col: Math.random() < 0.5 ? '#1a0a10' : '#5a1020', size: rand(4, 9) });
   }
+  const prevAt = b.at;
   b.at += dt * (b.p2 ? 1.35 : 1) * (b.slowT > 0 ? 0.5 : 1);
+  // Grounded footstep dust for stompers & hoppers
+  if (!b.dead && b.air <= 2 && b.alpha > 0.5 && b.vel > 55 && (b.anim === 'stomp' || b.anim === 'hop')) {
+    const freq = b.anim === 'stomp' ? 7 : 9;
+    const prevCycle = Math.floor(prevAt * freq / Math.PI);
+    const curCycle = Math.floor(b.at * freq / Math.PI);
+    if (curCycle !== prevCycle) {
+      const footSide = curCycle % 2 ? 1 : -1;
+      for (let i = 0; i < 3; i++) {
+        F.fx.push({ x: b.x + footSide * b.r * 0.32 + rand(-12, 12), y: b.y + b.r * 0.45 + rand(-4, 6), vx: rand(-45, 45), vy: rand(-35, -8), life: rand(0.28, 0.45), t: 0, col: 'rgba(195,178,150,0.55)', size: rand(4, 8) });
+      }
+    }
+  }
+  // Boss motion afterimage ghosts during dashes, spins, strikes, and leaps
+  if (!b.ghosts) b.ghosts = [];
+  for (let i = b.ghosts.length - 1; i >= 0; i--) {
+    b.ghosts[i].t += dt;
+    if (b.ghosts[i].t >= b.ghosts[i].life) b.ghosts.splice(i, 1);
+  }
+  b._ghostCd = Math.max(0, (b._ghostCd || 0) - dt);
+  if (!b.dead && b.alpha > 0.4 && (b.dashing || b.spin > 0 || b.air > 28 || (b.strikeT > 0 && b.vel > 120)) && b._ghostCd <= 0) {
+    b._ghostCd = b.dashing ? 0.036 : 0.05;
+    b.ghosts.push({ x: b.x, y: b.y, air: b.air, flipS: b.flipS, lean: b.lean, life: 0.24, t: 0 });
+    if (b.ghosts.length > 6) b.ghosts.shift();
+  }
   if (b.p2 && !b.dead && Math.random() < 0.3) F.fx.push({ x: b.x + rand(-b.r * 0.6, b.r * 0.6), y: b.y - rand(0, b.r * 1.8) - b.air, vx: rand(-15, 15), vy: rand(-110, -50), life: 0.9, t: 0, col: Math.random() < 0.5 ? '#ff4a2a' : '#ffb04a', size: 3 });
   if (b.dead && Math.random() < 0.8) F.fx.push({ x: b.x + rand(-b.r, b.r), y: b.y + rand(-b.r * 1.5, b.r * 0.4), vx: rand(-40, 40), vy: rand(20, 120), life: 1.0, t: 0, col: Math.random() < 0.6 ? '#120608' : `rgb(${b.auraCol})`, size: rand(3, 8) });
 }
@@ -118,7 +160,7 @@ function drawBossFancy(b) {
   const moving = Math.min(1, b.vel / 160);
   let sx = 1, sy = 1, bob = 0, rot = 0, sway = 0.5, wave = 0, breathe = 1;
   switch (A) {
-    case 'stomp': bob = -Math.abs(Math.sin(t * 7)) * 8 * moving; sy *= 1 - Math.abs(Math.cos(t * 7)) * 0.045 * moving; sway = 0.7; break;
+    case 'stomp': bob = -Math.abs(Math.sin(t * 7)) * (b.rig ? 4 : 8) * moving; sy *= 1 - Math.abs(Math.cos(t * 7)) * 0.045 * moving; sway = 0.7; break;
     case 'skitter': bob = Math.sin(t * 30) * 3 * moving; rot = Math.sin(t * 22) * 0.035 * moving; sx *= 1 + Math.sin(t * 15) * 0.025; sway = 0.3; break;
     case 'float': bob = Math.sin(t * 2.2) * 12 - 20; rot = Math.sin(t * 1.3) * 0.06; sway = 1.4; break;
     case 'jelly': { const q = Math.sin(t * 4.2); sx *= 1 + q * 0.07; sy *= 1 - q * 0.07; wave = 0.5; breathe = 1.6; } break;
@@ -130,21 +172,21 @@ function drawBossFancy(b) {
     sy *= 1 + 0.11 * wp; sx *= 1 - 0.06 * wp;
   }
   if (b.strikeT > 0) {
-    const su = 1 - b.strikeT / Math.max(b.strikeDur || 0.34, 0.01), sw = Math.sin(su * Math.PI);
-    sx *= 1 + 0.16 * sw; sy *= 1 - 0.1 * sw;
+    const su = 1 - b.strikeT / Math.max(b.strikeDur || 0.34, 0.01), sw = strikeCurve(su);
+    sx *= 1 + 0.18 * sw; sy *= 1 - 0.11 * sw;
   } else if (b.punch > 0) {
     const k = b.punch / 0.28; sx *= 1 + 0.15 * k; sy *= 1 - 0.1 * k;
   }
   if (b.spin > 0) {
     rot += Math.sin(F.time * 28) * 0.14; sx *= 1.08 + Math.cos(F.time * 36) * 0.06;
   }
-  if (b.land > 0) { const k = b.land / 0.32; sx *= 1 + 0.25 * k; sy *= 1 - 0.22 * k; }
-  if (b.air > 0) { sy *= 1.1; sx *= 0.93; }
+  if (b.land > 0) { const k = b.land / 0.34; sx *= 1 + 0.28 * k; sy *= 1 - 0.24 * k; }
+  if (b.air > 0) { sy *= 1.12; sx *= 0.92; }
   if (b.stagger > 0) { rot += Math.sin(F.time * 5) * 0.12; sy *= 0.92; sway = 2.5; }
-  if (b.roar) { const s = 1 + Math.sin(b.roar * 30) * 0.05; sx *= s; sy *= s; }
+  if (b.roar) { const s = 1 + Math.sin(b.roar * 30) * 0.06; sx *= s; sy *= s; }
   if (b.inhale) sx *= 1.1 + Math.sin(F.time * 30) * 0.02;
-  if (b.hurtT > 0) { const k = b.hurtT / 0.18; sx *= 1 - 0.06 * k; sy *= 1 + 0.05 * k; }
-  const strikeLunge = b.strikeT > 0 ? Math.sin((1 - b.strikeT / Math.max(b.strikeDur || 0.34, 0.01)) * Math.PI) * b.r * 0.28 : 0;
+  if (b.hurtT > 0) { const k = b.hurtT / 0.18; sx *= 1 - 0.08 * k; sy *= 1 + 0.07 * k; }
+  const strikeLunge = b.strikeT > 0 ? strikeCurve(1 - b.strikeT / Math.max(b.strikeDur || 0.34, 0.01)) * b.r * 0.32 : 0;
   const jx = (b.wind > 0 ? Math.sin(F.time * 45) * 3 * (0.4 + 0.6 * (b.windP || 0)) : 0) + Math.cos(b.face) * strikeLunge;
   const jy = Math.sin(b.face) * strikeLunge * 0.65;
   const reveal = b.intro > 0 ? clamp(1 - (b.intro - 0.25) / 1.4, 0, 1) : 1;
@@ -157,6 +199,22 @@ function drawBossFancy(b) {
     g.globalAlpha = 0.5 * k; g.strokeStyle = `rgb(${b.auraCol})`; g.lineWidth = 3; g.stroke(); g.restore();
   }
   drawShadow(b.x + jx * 0.5, b.y + jy * 0.5, shR, 0.5 * (b.dead ? Math.max(0, 1 - b.deadT) : b.alpha));
+  // Motion afterimage ghosts behind the boss
+  if (b.ghosts && b.ghosts.length && (b.glowImg || b.img)) {
+    const gim = b.glowImg || b.img;
+    const pad = gim.pad || 0, SS = S * (1 + 2 * pad), top = -0.85 * S - pad * S;
+    for (const gh of b.ghosts) {
+      const fade = (1 - gh.t / gh.life) * 0.34;
+      if (fade <= 0.02) continue;
+      g.save();
+      g.globalAlpha = fade;
+      g.translate(gh.x, gh.y + S * 0.25 - gh.air);
+      g.transform(1, 0, -gh.lean * 0.28, 1, 0, 0);
+      g.scale(gh.flipS, 1);
+      g.drawImage(gim, -SS / 2, top, SS, SS);
+      g.restore();
+    }
+  }
   g.save();
   g.globalAlpha = b.dead ? Math.max(0, 1 - b.deadT / 2.6) : Math.max(b.alpha, b.intro > 0 ? 1 : 0);
   g.translate(b.x + jx, feetY - b.air + bob + (1 - reveal) * S * 0.35);
@@ -261,8 +319,13 @@ function setupRig(b) {
   if (!R) return;
   b.rig = R; b.rigImg = img('a/rig_' + b.id + '.webp');
   const pad = Math.round(R.s * 0.38), c = document.createElement('canvas');
-  c.width = c.height = R.s + pad * 2; c.pad = pad / R.s; b.rigC = c; b.rigPad = pad; b.jawOpen = 0; b.voiceT = 0;
-  b.partPose = R.parts.map(() => ({ a: 0, dx: 0, dy: 0, s: 1 }));
+  c.width = c.height = R.s + pad * 2; c.pad = pad / R.s; b.rigC = c; b.rigPad = pad; b.jawOpen = 0; b.jawVel = 0; b.voiceT = 0;
+  b.partPose = R.parts.map(() => ({ a: 0, dx: 0, dy: 0, s: 1, va: 0, vdx: 0, vdy: 0, vs: 0 }));
+}
+function stepSpring(val, vel, tgt, k, damp, dt) {
+  const acc = (tgt - val) * k - vel * damp;
+  const nv = vel + acc * dt;
+  return [val + nv * dt, nv];
 }
 function rigPose(b, p, t) {
   const out = p.side === 'L' ? 1 : -1;          // + = swing away from the body
@@ -276,7 +339,7 @@ function rigPose(b, p, t) {
   const wEase = wp * wp * (3 - 2 * wp);
   const stDur = Math.max(b.strikeDur || 0.34, 0.01);
   const stU = b.strikeT > 0 ? clamp(1 - b.strikeT / stDur, 0, 1) : 0;
-  const swing = b.strikeT > 0 ? Math.sin(stU * Math.PI) : (b.punch > 0 ? Math.sin((1 - b.punch / 0.28) * Math.PI) : 0);
+  const swing = b.strikeT > 0 ? strikeCurve(stU) : (b.punch > 0 ? strikeCurve(1 - b.punch / 0.28) : 0);
   const mKind = b.wind > 0 ? (b.moveKind || 'swipe') : (b.strikeT > 0 ? (b.strikeKind || 'swipe') : '');
   const wSide = b.swingSide || 0, sSide = b.strikeSide || 0;
   const isLeadWind = wSide === 0 || (wSide > 0 ? p.side === 'R' : p.side === 'L');
@@ -455,6 +518,7 @@ function renderRig(b) {
   const R = b.rig, im = b.rigImg;
   if (!im.complete || !im.naturalWidth) return null;
   const c = b.rigC, g = c.getContext('2d'), pad = b.rigPad, t = b.at;
+  const dt = clamp(b._dt || 1 / 60, 0.004, 0.04);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.translate(pad, pad);
   let jo = 0.06 + 0.05 * Math.sin(t * 3);
   if (b.wind > 0) jo = 0.35 + 0.55 * (b.windP || 0.5);
@@ -462,47 +526,66 @@ function renderRig(b) {
   if (b.dashing) jo = 0.95;
   if (b.strikeT > 0) {
     const su = 1 - b.strikeT / Math.max(b.strikeDur || 0.34, 0.01);
-    jo = b.strikeKind === 'chomp' ? (su < 0.35 ? 1.2 : 0.02) : Math.max(jo, 0.95 * Math.sin(su * Math.PI));
+    jo = b.strikeKind === 'chomp' ? (su < 0.32 ? 1.25 : 0.02) : Math.max(jo, 0.95 * strikeCurve(su));
   } else if (b.punch > 0) jo = Math.max(jo, 0.85 * b.punch / 0.28);
   if (b.hurtT > 0) jo = Math.max(jo, 0.6);
   if (b.stagger > 0) jo = 0.35 + 0.2 * Math.sin(F.time * 6);
   if (b.voiceT > 0) jo = Math.max(jo, 0.45 + 0.45 * Math.abs(Math.sin(F.time * 22)));
   if (b.dead) jo = 0.9;
-  b.jawOpen += (jo - b.jawOpen) * 0.35;
+  [b.jawOpen, b.jawVel] = stepSpring(b.jawOpen || 0, b.jawVel || 0, jo, 210, 17, dt);
   if (!b.partPose || b.partPose.length !== R.parts.length) {
-    b.partPose = R.parts.map(() => ({ a: 0, dx: 0, dy: 0, s: 1 }));
+    b.partPose = R.parts.map(() => ({ a: 0, dx: 0, dy: 0, s: 1, va: 0, vdx: 0, vdy: 0, vs: 0 }));
   }
-  const rate = (b.strikeT > 0 || b.dashing || b.spin > 0) ? 0.52 : 0.34;
+  const snappy = b.strikeT > 0 || b.dashing || b.spin > 0;
   const poses = R.parts.map((p, idx) => {
     if (p.t === 'jaw' || p.t === 'maw') return null;
     const tgt = rigPose(b, p, t);
     const cur = b.partPose[idx];
-    cur.a += (tgt.a - cur.a) * rate;
-    cur.dx += (tgt.dx - cur.dx) * rate;
-    cur.dy += (tgt.dy - cur.dy) * rate;
-    cur.s += (tgt.s - cur.s) * rate;
+    // Soft whips/tentacles/wings have lower damping for organic overshoot; strikes snap fast
+    const softPart = p.t === 'tent' || p.t === 'tail' || p.t === 'wing';
+    const k = snappy ? (softPart ? 240 : 340) : (softPart ? 120 : 185);
+    const damp = snappy ? (softPart ? 14 : 21) : (softPart ? 10 : 16);
+    [cur.a, cur.va] = stepSpring(cur.a, cur.va || 0, tgt.a, k, damp, dt);
+    [cur.dx, cur.vdx] = stepSpring(cur.dx, cur.vdx || 0, tgt.dx, k, damp, dt);
+    [cur.dy, cur.vdy] = stepSpring(cur.dy, cur.vdy || 0, tgt.dy, k, damp, dt);
+    [cur.s, cur.vs] = stepSpring(cur.s, cur.vs || 0, tgt.s, k, damp, dt);
     return cur;
   });
-  const drawPart = (p, q) => { g.save(); g.translate(p.px + q.dx, p.py + q.dy); g.rotate(q.a); g.scale(q.s, q.s); g.drawImage(im, p.sx, p.sy, p.w, p.h, p.ox - p.px, p.oy - p.py, p.w, p.h); g.restore(); };
+  // Independent torso breathing & recoil so legs stay grounded while upper body moves
+  const mv = Math.min(1, b.vel / 160);
+  const torsoY = Math.sin(t * 2.4) * 4.5 + (b.anim === 'stomp' ? -Math.abs(Math.sin(t * 7)) * 7 * mv : 0) + (b.wind > 0 ? 9 * (b.windP || 0) : 0) + (b.land > 0 ? 14 * (b.land / 0.34) : 0) - (b.hurtT > 0 ? 6 * (b.hurtT / 0.18) : 0);
+  const torsoS = 1 + Math.sin(t * 2.4) * 0.018;
+  const drawPart = (p, q, bodyOff = 0) => {
+    g.save();
+    g.translate(p.px + q.dx, p.py + q.dy + bodyOff);
+    g.rotate(q.a);
+    g.scale(q.s, q.s);
+    g.drawImage(im, p.sx, p.sy, p.w, p.h, p.ox - p.px, p.oy - p.py, p.w, p.h);
+    g.restore();
+  };
   for (let i = 0; i < R.parts.length; i++) {
     const p = R.parts[i];
-    if (p.z < 0 && poses[i]) drawPart(p, poses[i]);
+    if (p.z < 0 && poses[i]) drawPart(p, poses[i], p.t === 'leg' ? 0 : torsoY);
   }
-  g.drawImage(im, 0, 0, R.s, R.s, 0, 0, R.s, R.s);
+  g.save();
+  g.translate(R.s * 0.5, R.s * 0.55 + torsoY);
+  g.scale(torsoS, 2 - torsoS);
+  g.drawImage(im, 0, 0, R.s, R.s, -R.s * 0.5, -R.s * 0.55, R.s, R.s);
+  g.restore();
   let headP = null, headQ = null;
   for (let i = 0; i < R.parts.length; i++) {
     const p = R.parts[i];
     if (p.z < 0) continue;
     if (p.t === 'jaw') {
       const q = { a: 0, dx: 0, dy: b.jawOpen * p.h * 0.4, s: 1 };
-      if (headP) { g.save(); g.translate(headP.px + headQ.dx, headP.py + headQ.dy); g.rotate(headQ.a); g.scale(headQ.s, headQ.s); g.translate(-headP.px, -headP.py); drawPart(p, q); g.restore(); }
-      else drawPart(p, q);
+      if (headP) { g.save(); g.translate(headP.px + headQ.dx, headP.py + headQ.dy + torsoY); g.rotate(headQ.a); g.scale(headQ.s, headQ.s); g.translate(-headP.px, -headP.py); drawPart(p, q, 0); g.restore(); }
+      else drawPart(p, q, torsoY);
       continue;
     }
-    if (p.t === 'maw') { const o = b.jawOpen; drawPart(p, { a: Math.sin(F.time * 3) * 0.08 * o, dx: 0, dy: 0, s: 1 + o * 0.15 }); continue; }
+    if (p.t === 'maw') { const o = b.jawOpen; drawPart(p, { a: Math.sin(F.time * 3) * 0.08 * o, dx: 0, dy: 0, s: 1 + o * 0.15 }, torsoY); continue; }
     const q = poses[i];
     if (p.t === 'head') { headP = p; headQ = q; }
-    drawPart(p, q);
+    drawPart(p, q, p.t === 'leg' ? 0 : torsoY);
   }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop';
   if (b.flash > 0) { g.fillStyle = `rgba(255,255,255,${Math.min(0.85, b.flash * 8)})`; g.fillRect(0, 0, c.width, c.height); }
