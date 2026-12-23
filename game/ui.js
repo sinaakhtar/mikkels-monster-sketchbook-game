@@ -12,6 +12,10 @@ function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } 
 const $ = s => document.querySelector(s);
 function show(id) {
   if (id !== 'charsel' && typeof UI !== 'undefined' && UI._charRaf) { cancelAnimationFrame(UI._charRaf); UI._charRaf = 0; }
+  if (id !== 'heroIntro') {
+    const hv = document.getElementById('heroIntroVid');
+    if (hv && !hv.paused) { try { hv.pause(); } catch (e) {} }
+  }
   document.querySelectorAll('.screen').forEach(e => e.classList.toggle('on', e.id === id));
 }
 function h(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -74,7 +78,7 @@ const UI = {
       save();
       syncSel();
       sfx('click');
-      if (go) { UI.map(); UI.toast(`Spiller som ${heroName()}!`); }
+      if (go) { UI.heroIntro(SAVE.hero); }
     };
     syncSel();
     document.querySelectorAll('#charsel .hcard').forEach(card => {
@@ -101,6 +105,52 @@ const UI = {
       UI._charRaf = requestAnimationFrame(tick);
     };
     UI._charRaf = requestAnimationFrame(tick);
+  },
+  heroIntro(id) {
+    const hero = id === 'anna' ? 'anna' : 'mikkel';
+    const vid = $('#heroIntroVid'), cap = $('#heroIntroCap'), skipBtn = $('#btnSkipIntro');
+    if (!vid) { UI.map(); UI.toast(`Spiller som ${heroName()}!`); return; }
+    musicStop();
+    show('heroIntro');
+    clearTimeout(UI._capT);
+    if (cap) {
+      cap.innerHTML = hero === 'anna'
+        ? 'Anna<span>Stjernelysridderen</span>'
+        : 'Mikkel<span>Skissebokridderen</span>';
+      cap.classList.add('show');
+      UI._capT = setTimeout(() => cap.classList.remove('show'), 2800);
+    }
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(UI._capT);
+      if (cap) cap.classList.remove('show');
+      vid.onended = null;
+      vid.onerror = null;
+      try { vid.pause(); } catch (e) {}
+      UI.map();
+      UI.toast(`Spiller som ${heroName()}!`);
+    };
+    if (skipBtn) skipBtn.onclick = () => { sfx('click'); done(); };
+    vid.onended = done;
+    vid.onerror = done;
+    const src = `a/intro_${hero}.mp4`;
+    if (vid.getAttribute('data-hero') !== hero) {
+      vid.setAttribute('data-hero', hero);
+      vid.src = src;
+    }
+    try { vid.currentTime = 0; } catch (e) {}
+    vid.muted = SAVE.sound === false;
+    const p = vid.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        if (finished) return;
+        vid.muted = true;
+        const p2 = vid.play();
+        if (p2 && typeof p2.catch === 'function') p2.catch(done);
+      });
+    }
   },
   map() {
     if (F) musicStop(); F = null; show('map'); musicStart('map');
@@ -356,6 +406,10 @@ const UI = {
     // keyboard shortcuts for menus (handy when testing on a computer)
     const vis = id => { const el = document.getElementById(id); return el && el.classList.contains('on'); };
     const k = e.code;
+    if (vis('heroIntro')) {
+      if (k === 'Escape' || k === 'Enter' || k === 'Space') return $('#btnSkipIntro')?.click();
+      return;
+    }
     if (vis('charsel')) {
       if (k === 'ArrowLeft' || k === 'KeyA') return document.querySelector('#charsel .hcard[data-hero="mikkel"]')?.click();
       if (k === 'ArrowRight' || k === 'KeyD') return document.querySelector('#charsel .hcard[data-hero="anna"]')?.click();
