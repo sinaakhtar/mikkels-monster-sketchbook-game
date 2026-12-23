@@ -987,7 +987,7 @@ function drawPixelSparks(g) {
 // ---------------- 16-BIT BOSS RENDERER (GNARLHORN) ----------------
 function renderRigPixel(b, qTime) {
   const R = b.rig, im = b.rigImg;
-  if (!R || !im || !im.complete || !im.naturalWidth) return null;
+  if (!R || !b.rigC || !im || !im.complete || !im.naturalWidth) return null;
   const c = b.rigC, g = c.getContext('2d'), pad = b.rigPad;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
@@ -1005,7 +1005,7 @@ function renderRigPixel(b, qTime) {
   if (b.hurtT > 0) jo = Math.max(jo, 0.6);
   if (b.stagger > 0) jo = 0.35 + 0.2 * Math.sin(qTime * 6);
   if (b.dead) jo = 0.9;
-  b.jawOpen += (jo - b.jawOpen) * 0.45;
+  b.jawOpen = (b.jawOpen || 0) + (jo - (b.jawOpen || 0)) * 0.45;
 
   if (!b.partPose || b.partPose.length !== R.parts.length) {
     b.partPose = R.parts.map(() => ({ a: 0, dx: 0, dy: 0, s: 1 }));
@@ -1053,7 +1053,13 @@ function renderRigPixel(b, qTime) {
       } else drawPart(p, q);
       continue;
     }
+    if (p.t === 'maw') {
+      const o = b.jawOpen || 0;
+      drawPart(p, { a: Math.sin(qTime * 3) * 0.08 * o, dx: 0, dy: 0, s: 1 + o * 0.15 });
+      continue;
+    }
     const q = poses[i];
+    if (!q) continue;
     if (p.t === 'head') { headP = p; headQ = q; }
     drawPart(p, q);
   }
