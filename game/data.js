@@ -2,8 +2,8 @@
 // Change GIFT_FROM / HERO_NAME to personalise.
 const HERO_NAME = 'Mikkel';
 const HEROES = {
-  mikkel: { id: 'mikkel', name: 'Mikkel', initial: 'M', title: 'Skissebokridderen', desc: 'Kongeblå og rød rustning med fjærhjelm.' },
-  anna:   { id: 'anna',   name: 'Anna',   initial: 'A', title: 'Stjernelysridderen', desc: 'Perlesølv og lilla valkyrierustning med vingehjelm.' },
+  mikkel: { id: 'mikkel', name: 'Mikkel', initial: 'M', title: 'Skissebokridderen', desc: 'Kongeblå og rød rustning med fjærhjelm.', dmgTaken: 1, dmgDealt: 1 },
+  anna:   { id: 'anna',   name: 'Anna',   initial: 'A', title: 'Stjernelysridderen', desc: 'Perlesølv og lilla valkyrierustning med vingehjelm.', dmgTaken: 0.5, dmgDealt: 1.5 },
 };
 function heroId() { return (typeof SAVE !== 'undefined' && SAVE && SAVE.hero === 'anna') ? 'anna' : 'mikkel'; }
 function heroDef(id) { return HEROES[id || heroId()] || HEROES.mikkel; }
