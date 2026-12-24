@@ -765,7 +765,6 @@ function hurt(t, dmg, sx, sy, name, push) {
     if (t.iframes > 0) { if (dmg > 0) { floatText(t.x, t.y - 40, 'dodge!', '#9fe3ff', 18); sfx('dodge'); t.dodges++; } return false; }
     if (t.inv > 0) return false;
     if (push && !dmg) { const a = Math.atan2(t.y - sy, t.x - sx); t.kx = Math.cos(a) * push; t.ky = Math.sin(a) * push; return true; }
-    dmg *= (heroDef().dmgTaken ?? 1);
     t.hp -= dmg; F.lastHit = name || 'default';
     if (t.state === 'drink') F.lastHit = 'drink';
     const kb = push || 420, a = Math.atan2(t.y - sy, t.x - sx); t.kx = Math.cos(a) * kb; t.ky = Math.sin(a) * kb;
@@ -883,7 +882,7 @@ function checkPlayerHits(P) {
     P.hitSet.add(b);
     const hitAng = Math.atan2(b.y - P.y, b.x - P.x);
     if (b.guard > 0) {
-      const chip = Math.max(1, Math.round(w.dmg * (1 + WLVL_MULT * P.lvl) * (heroDef().dmgDealt ?? 1) * 0.2));
+      const chip = Math.max(1, Math.round(w.dmg * (1 + WLVL_MULT * P.lvl) * 0.2));
       damageBoss(b, chip, 0, '#ccc', true);
       b.guardHit = true; sfx('clang'); shake(5); camKick(hitAng + Math.PI, 8);
       floatText(b.x, b.y - b.r - 35, 'GUARD!', '#ffd84a', 22);
@@ -891,7 +890,7 @@ function checkPlayerHits(P) {
       if (typeof spawnPixelHitSpark === 'function') spawnPixelHitSpark((P.x + b.x) / 2, (P.y + b.y) / 2 - 22, 0.8);
     } else {
       const last = P.combo === w.combo - 1 && w.combo > 2, wasStag = b.stagger > 0;
-      let d = w.dmg * (1 + WLVL_MULT * P.lvl) * (heroDef().dmgDealt ?? 1) * (last ? 1.5 : 1);
+      let d = w.dmg * (1 + WLVL_MULT * P.lvl) * (last ? 1.5 : 1);
       const ch = P.imbue ? P.imbue.e : SAVE.equip.charm, weak = ch && ch === b.def.weak;
       if (weak) d *= 1.35;
       if (wasStag) d *= 1.7;
@@ -1061,7 +1060,7 @@ function updateHazards(dt) {
         break;
       }
       case 'pool':
-        if (live) { for (const t of T) { if (dist(t, h) < h.r) { const n = h.tick[t.isPlayer ? 'p' : 'a'] || 0; if (h.t > n) { h.tick[t.isPlayer ? 'p' : 'a'] = h.t + 0.5; if (t.isPlayer && t.iframes <= 0 && t.inv <= 0) { const pd = h.dmg * (heroDef().dmgTaken ?? 1); t.hp -= pd; F.lastHit = 'pool'; floatText(t.x, t.y - 40, '-' + Math.round(pd), '#9f6', 18); sfx('burn'); if (t.hp <= 0) { t.hp = 0; t.alive = false; t.state = 'dead'; F.over = true; F.result = 'lose'; F.overT = 0; sfx('die'); } } else if (!t.isPlayer) hurt(t, h.dmg, h.x, h.y); } } } }
+        if (live) { for (const t of T) { if (dist(t, h) < h.r) { const n = h.tick[t.isPlayer ? 'p' : 'a'] || 0; if (h.t > n) { h.tick[t.isPlayer ? 'p' : 'a'] = h.t + 0.5; if (t.isPlayer && t.iframes <= 0 && t.inv <= 0) { t.hp -= h.dmg; F.lastHit = 'pool'; floatText(t.x, t.y - 40, '-' + Math.round(h.dmg), '#9f6', 18); sfx('burn'); if (t.hp <= 0) { t.hp = 0; t.alive = false; t.state = 'dead'; F.over = true; F.result = 'lose'; F.overT = 0; sfx('die'); } } else if (!t.isPlayer) hurt(t, h.dmg, h.x, h.y); } } } }
         if (h.t > h.warn + h.life) h.dead = true; break;
       case 'post':
         if (live) {
